@@ -787,7 +787,7 @@ class AjustesFragment : PreferenceFragmentCompat() {
 			}
 			true
 		}
-		for (clave in listOf("velocidad_voz", "tono_voz", "pausa_parrafos", "pausa_frases", "saltar_notas", "leer_descripciones", "saltar_urls", "saltar_parentesis", "saltar_corchetes", "leer_paginas", "destacar_encabezados", "pronunciacion_activa")) {
+		for (clave in listOf("velocidad_voz", "tono_voz", "pausa_parrafos", "pausa_frases", "saltar_notas", "leer_descripciones", "velocidad_en_audio", "saltar_urls", "saltar_parentesis", "saltar_corchetes", "leer_paginas", "destacar_encabezados", "pronunciacion_activa")) {
 			findPreference<Preference>(clave)?.setOnPreferenceChangeListener { _, _ ->
 				view?.post { LectorVoz.ajustesCambiados() }
 				true

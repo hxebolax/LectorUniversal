@@ -26,8 +26,8 @@ android {
 		applicationId = "com.xebolax.lector"
 		minSdk = 24
 		targetSdk = 35
-		versionCode = 15
-		versionName = "1.0.14"
+		versionCode = 16
+		versionName = "1.0.15"
 
 		buildConfigField("String", "URL_ACTUALIZACIONES", "\"$urlActualizaciones\"")
 		buildConfigField("String", "REPO_GITHUB", "\"$repoGithub\"")

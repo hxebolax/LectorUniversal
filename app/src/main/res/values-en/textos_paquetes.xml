@@ -170,4 +170,10 @@
 	<string name="radio_guardando_copia">Saving the copy of the recording…</string>
 	<string name="radio_copia_guardada">Copy of the recording saved.</string>
 	<string name="radio_motivo_cifrado">the station protects its sound with encryption that cannot be recorded</string>
+
+	<!-- Voice: speed applied to the sound and resuming with the app closed -->
+	<string name="aj_velocidad_en_audio">Speed up the sound in the app</string>
+	<string name="aj_velocidad_en_audio_desc">The app applies the speed to the sound, without changing the pitch, instead of asking the voice for it. Use it if your voice does not get fast enough (some engines have a limit): this way it speeds up with any voice, as in @Voice. Exported audio still uses the voice speed.</string>
+	<string name="voz_retomando">Resuming reading…</string>
+	<string name="voz_nada_que_reanudar">There is no book read aloud to continue.</string>
 </resources>

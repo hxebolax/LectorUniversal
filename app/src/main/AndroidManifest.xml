@@ -391,6 +391,14 @@
 			android:name=".voz.ServicioExportar"
 			android:exported="false"
 			android:foregroundServiceType="dataSync" />
+		<!-- El botón de reproducir con la app cerrada (auriculares, gesto de TalkBack o Jieshuo): retoma el último libro leído en voz alta -->
+		<receiver
+			android:name=".voz.BotonMultimedia"
+			android:exported="true">
+			<intent-filter>
+				<action android:name="android.intent.action.MEDIA_BUTTON" />
+			</intent-filter>
+		</receiver>
 		<!-- Describir todas las imágenes de un libro con la IA (puede tardar mucho) -->
 		<service
 			android:name=".ia.ServicioDescribir"

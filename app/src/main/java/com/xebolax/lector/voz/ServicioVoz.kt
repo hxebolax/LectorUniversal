@@ -11,6 +11,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.xebolax.lector.R
 import com.xebolax.lector.lectura.LectorActivity
+import kotlinx.coroutines.launch
 
 /**
  * Estado que ve el sistema. Mientras se lee, si el reproductor se queda sin
@@ -133,7 +134,9 @@ class ServicioVoz : MediaSessionService() {
 			override fun addMediaItems(index: Int, mediaItems: MutableList<MediaItem>) = Unit
 			override fun prepare() = Unit
 		}
-		sesion = MediaSession.Builder(this, envoltorio).setId("voz").also { s -> abrir()?.let { s.setSessionActivity(it) } }.build()
+		sesion = MediaSession.Builder(this, envoltorio).setId("voz")
+			.setCallback(retomar)
+			.also { s -> abrir()?.let { s.setSessionActivity(it) } }.build()
 		LectorVoz.registrar(alCambiar)
 		setMediaNotificationProvider(
 			DefaultMediaNotificationProvider.Builder(this)
@@ -141,6 +144,33 @@ class ServicioVoz : MediaSessionService() {
 				.setChannelName(R.string.canal_voz)
 				.build()
 		)
+	}
+
+	/**
+	 * Reanudar con la app cerrada: el botón de reproducir de los auriculares o
+	 * del Bluetooth, el gesto de reproducir de TalkBack o Jieshuo o los controles
+	 * multimedia del sistema siguen leyendo el último libro donde se quedó, sin
+	 * abrir la app (como @Voice). Media3 llama aquí cuando no hay nada cargado.
+	 */
+	private val retomar = object : MediaSession.Callback {
+		override fun onPlaybackResumption(
+			mediaSession: MediaSession, controller: MediaSession.ControllerInfo,
+		): com.google.common.util.concurrent.ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+			val futuro = com.google.common.util.concurrent.SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+			com.xebolax.lector.LectorApp.ambito.launch(kotlinx.coroutines.Dispatchers.IO) {
+				val titulo = runCatching { LectorVoz.prepararUltimo(applicationContext) }.getOrNull()
+				if (titulo == null) {
+					futuro.setException(UnsupportedOperationException(getString(R.string.voz_nada_que_reanudar)))
+					// No hay nada que leer: fuera el aviso de «Retomando» y el servicio
+					kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { if (!LectorVoz.leyendo) dejarDeRetomar() }
+				}
+				else futuro.set(MediaSession.MediaItemsWithStartPosition(
+					listOf(MediaItem.Builder().setMediaId("voz").setMediaMetadata(androidx.media3.common.MediaMetadata.Builder().setTitle(titulo).build()).build()),
+					0, 0L,
+				))
+			}
+			return futuro
+		}
 	}
 
 	/** Tocar la notificación vuelve a lo que se lee (un libro o una noticia). */
@@ -159,6 +189,43 @@ class ServicioVoz : MediaSessionService() {
 	}
 
 	override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = sesion
+
+	/** Se puso en primer plano con el aviso de «Retomando la lectura» (al retomar con la app cerrada). */
+	private var retomando = false
+
+	/**
+	 * El botón de reproducir con la app cerrada arranca el servicio con
+	 * startForegroundService: tiene que mostrar su aviso en unos segundos, y
+	 * cargar el libro puede tardar más (o no haber libro). Se pone en primer
+	 * plano en el acto con «Retomando la lectura…» (en el mismo hueco que la
+	 * notificación de Media3, que lo sustituye al empezar a sonar).
+	 */
+	override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+		if (intent?.action == Intent.ACTION_MEDIA_BUTTON && !LectorVoz.leyendo) {
+			runCatching {
+				val gestor = getSystemService(android.app.NotificationManager::class.java)
+				if (android.os.Build.VERSION.SDK_INT >= 26 && gestor.getNotificationChannel("lectura_voz") == null) {
+					gestor.createNotificationChannel(android.app.NotificationChannel("lectura_voz", getString(R.string.canal_voz), android.app.NotificationManager.IMPORTANCE_LOW))
+				}
+				val aviso = androidx.core.app.NotificationCompat.Builder(this, "lectura_voz")
+					.setSmallIcon(R.drawable.ic_voz)
+					.setContentTitle(getString(R.string.voz_retomando))
+					.setSilent(true)
+					.build()
+				androidx.core.app.ServiceCompat.startForeground(this, DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, aviso,
+					if (android.os.Build.VERSION.SDK_INT >= 29) android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+				retomando = true
+			}
+		}
+		return super.onStartCommand(intent, flags, startId)
+	}
+
+	private fun dejarDeRetomar() {
+		if (!retomando) return
+		retomando = false
+		androidx.core.app.ServiceCompat.stopForeground(this, androidx.core.app.ServiceCompat.STOP_FOREGROUND_REMOVE)
+		stopSelf()
+	}
 
 	override fun onTaskRemoved(rootIntent: Intent?) {
 		// Si se cierra la app desde Recientes sin estar leyendo, se cierra también el servicio

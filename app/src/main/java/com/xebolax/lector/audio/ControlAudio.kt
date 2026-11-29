@@ -520,6 +520,7 @@ object ControlAudio {
 		// Solo suena una cosa: si se estaba leyendo en voz alta, se pausa
 		if (com.xebolax.lector.voz.LectorVoz.leyendo) com.xebolax.lector.voz.LectorVoz.pausar()
 		Sonando.ultima = Sonando.Fuente.AUDIO
+		com.xebolax.lector.voz.BotonMultimedia.recordar(app, false)
 		if (externo?.directo == true) {
 			// Radio: tras una pausa (o un corte) se vuelve al directo, no a lo que quedó en el búfer
 			if (alarmaDeReserva) Unit

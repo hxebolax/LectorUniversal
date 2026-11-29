@@ -375,7 +375,21 @@ object LectorVoz {
 		atenuado = false
 		vigilarAccesibilidad(true)
 		Log.d(ETIQUETA, "Pedir foco: $r")
+		// Denegado (Android 15 lo niega a una app que aún no está en primer plano, como al retomar con el
+		// botón de reproducir con la app cerrada): se vuelve a pedir cuando el servicio ya tiene su notificación
+		if (r == AudioManager.AUDIOFOCUS_REQUEST_FAILED && !reintentoFoco) {
+			reintentoFoco = true
+			principal.postDelayed({
+				reintentoFoco = false
+				if (leyendo) {
+					val otra = if (Build.VERSION.SDK_INT >= 26) peticionFoco?.let { audio.requestAudioFocus(it) } else null
+					Log.d(ETIQUETA, "Pedir foco otra vez: $otra")
+				}
+			}, 1500)
+		}
 	}
+
+	private var reintentoFoco = false
 
 	private fun soltarFoco() {
 		principal.removeCallbacks(volverDeTalkBack)
@@ -627,6 +641,11 @@ object LectorVoz {
 			t.setSpeechRate(1f)
 			t.setPitch(1f)
 			jugador().playbackParameters = PlaybackParameters(perfil.velocidadEfectiva(p) / 100f, perfil.tonoEfectivo(p) / 100f)
+		} else if (p.velocidadEnAudio) {
+			// La velocidad la pone la app al sonido (sin cambiar el tono), como @Voice: sube aunque el motor tenga un tope
+			t.setSpeechRate(1f)
+			t.setPitch(perfil.tonoEfectivo(p) / 100f)
+			jugador().playbackParameters = PlaybackParameters(perfil.velocidadEfectiva(p) / 100f, 1f)
 		} else {
 			t.setSpeechRate(perfil.velocidadEfectiva(p) / 100f)
 			t.setPitch(perfil.tonoEfectivo(p) / 100f)
@@ -730,6 +749,8 @@ object LectorVoz {
 			libro = idLibro
 			titulo = tituloLibro
 			esNoticia = noticia
+			// Para retomarlo con el botón de reproducir aunque la app se haya cerrado
+			if (idLibro > 0 && !noticia) Preferencias(app).p.edit().putLong(ULTIMO_LIBRO, idLibro).apply()
 			descripciones = emptyMap()
 			recargarDescripciones(idLibro)
 			leerAjustesLibro()
@@ -821,6 +842,32 @@ object LectorVoz {
 		perfil = PerfilesVoz.efectivo(app, libro, esNoticia)
 	}
 
+	private const val ULTIMO_LIBRO = "voz_ultimo_libro"
+
+	/**
+	 * Reanudar la reproducción con la app cerrada (el botón de reproducir de los
+	 * auriculares, el gesto de TalkBack o Jieshuo, los controles del sistema): se
+	 * carga el último libro leído en voz alta donde iba. Devuelve su título, o
+	 * null si no hay ninguno. Se llama fuera del hilo principal.
+	 */
+	suspend fun prepararUltimo(c: Context): String? {
+		iniciar(c)
+		kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { documento?.let { return@withContext titulo } }?.let { return it }
+		val id = Preferencias(c).p.getLong(ULTIMO_LIBRO, -1L)
+		val db = BaseDatos.obtener(c)
+		val l = (if (id > 0) db.libro(id) else null)?.takeIf { !it.audio } ?: run {
+			// Ya no está en la biblioteca: el botón de reproducir deja de intentar retomarlo
+			Preferencias(c).p.edit().remove(ULTIMO_LIBRO).apply()
+			return null
+		}
+		val doc = (com.xebolax.lector.lectura.Abiertos.abrir(c, l, com.xebolax.lector.lectura.Abiertos.opciones(c)) as? com.xebolax.lector.modelo.Contenido.Texto)?.documento ?: return null
+		val pos = l.posicion?.takeIf { !it.audio }
+		kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+			if (documento == null) cargar(doc, l.id, l.tituloVisible, pos?.bloque ?: 0, pos?.caracter ?: 0)
+		}
+		return l.tituloVisible
+	}
+
 	fun leerDesde(doc: Documento, idLibro: Long, tituloLibro: String, desde: Int, caracter: Int = 0, noticia: Boolean = false) {
 		cargar(doc, idLibro, tituloLibro, desde, caracter, noticia)
 		reanudar()
@@ -833,6 +880,8 @@ object LectorVoz {
 		// Solo suena una cosa: si sonaba un audiolibro, un episodio o la radio, se pausa
 		if (com.xebolax.lector.audio.ControlAudio.reproduciendo) com.xebolax.lector.audio.ControlAudio.pausar()
 		com.xebolax.lector.audio.Sonando.ultima = com.xebolax.lector.audio.Sonando.Fuente.VOZ
+		// El botón de reproducir con la app cerrada retomará este libro (si es de la biblioteca)
+		BotonMultimedia.recordar(app, libro > 0 && !esNoticia)
 		if (!leyendo) {
 			pedirFoco()
 			// Reproducir otra vez: si ElevenLabs había fallado, se vuelve a probar
@@ -998,9 +1047,9 @@ object LectorVoz {
 			else -> Preferencias(app).p.edit().putInt("velocidad_voz", v).apply()
 		}
 		perfil = perfil.copy(velocidad = if (perfil.velocidad != null) v else null)
-		// ElevenLabs: la velocidad la pone el reproductor, al momento y sin volver a pedir el audio
-		if (nube) {
-			jugador?.playbackParameters = PlaybackParameters(v / 100f, perfil.tonoEfectivo(Preferencias(app)) / 100f)
+		// ElevenLabs (o la velocidad en el sonido): la pone el reproductor, al momento y sin volver a pedir el audio
+		if (nube || Preferencias(app).velocidadEnAudio) {
+			jugador?.playbackParameters = PlaybackParameters(v / 100f, if (nube) perfil.tonoEfectivo(Preferencias(app)) / 100f else 1f)
 			avisar()
 			return
 		}
@@ -1297,8 +1346,10 @@ object LectorVoz {
 		val j = jugador()
 		val antes = j.mediaItemCount
 		val p = Preferencias(app)
-		val pausa = perfil.pausaEfectiva(p)
-		val pausaFrase = p.pausaFrases
+		// Con la velocidad puesta en el sonido, el silencio también se acelera: se alarga en proporción para que dure lo elegido
+		val escala = if (nube || p.velocidadEnAudio) perfil.velocidadEfectiva(p) / 100.0 else 1.0
+		val pausa = (perfil.pausaEfectiva(p) * escala).toInt()
+		val pausaFrase = (p.pausaFrases * escala).toInt()
 		while (cola.isNotEmpty() && cola.first().estado != PEDIDO) {
 			val s = cola.removeFirst()
 			if (s.gen != generacion || s.estado != LISTO) continue

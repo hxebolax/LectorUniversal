@@ -170,4 +170,10 @@
 	<string name="radio_guardando_copia">Guardando la copia de la grabación…</string>
 	<string name="radio_copia_guardada">Copia de la grabación guardada.</string>
 	<string name="radio_motivo_cifrado">la emisora protege su sonido con un cifrado que no se puede grabar</string>
+
+	<!-- Voz: velocidad en el sonido y reanudar con la app cerrada -->
+	<string name="aj_velocidad_en_audio">Acelerar el sonido en la app</string>
+	<string name="aj_velocidad_en_audio_desc">La velocidad la pone la app al sonido, sin cambiar el tono, en lugar de pedírsela a la voz. Úsalo si tu voz no se acelera lo bastante (algunos motores tienen un tope): así sube con cualquier voz, como en @Voice. El audio exportado sigue usando la velocidad de la voz.</string>
+	<string name="voz_retomando">Retomando la lectura…</string>
+	<string name="voz_nada_que_reanudar">No hay ningún libro leído en voz alta para seguir.</string>
 </resources>

@@ -84,6 +84,8 @@ class Preferencias(private val contexto: Context) {
 	val voz get() = texto("voz", "")
 	/** Velocidad en porcentaje (100 = normal). */
 	val velocidadVoz get() = entero("velocidad_voz", 100)
+	/** La velocidad la pone la app al sonido (como @Voice) en vez del motor: sube aunque la voz tenga un tope. */
+	val velocidadEnAudio get() = p.getBoolean("velocidad_en_audio", false)
 	val tonoVoz get() = entero("tono_voz", 100)
 	val pausaParrafos get() = entero("pausa_parrafos", 0)
 	val pausaFrases get() = entero("pausa_frases", 0)
