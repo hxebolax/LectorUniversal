@@ -166,6 +166,7 @@ object LectorEpub : LectorFormato {
 			} else Jsoup.parse(texto)
 			val cuerpo = documento.getAllElements().firstOrNull { local(it) == "body" } ?: documento
 			c.marcarSiguiente(Marca.INICIO_SECCION)
+			c.seccion(ruta)
 			c.ancla(elemento.ruta)
 			c.ancla(ruta)
 			val idioma = documento.getAllElements().firstOrNull { local(it) == "html" }?.let { it.attr("xml:lang").ifBlank { it.attr("lang") } }

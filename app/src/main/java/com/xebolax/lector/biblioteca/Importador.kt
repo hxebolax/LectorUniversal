@@ -86,6 +86,12 @@ object Importador {
 		db.cambiarTipo(cambiar, tipo)
 	}
 
+	/** Da de alta en la biblioteca un archivo (o carpeta) que ya está en la memoria de la app (paquetes .vupaq). */
+	fun anadirLocal(contexto: Context, uri: Uri, nombre: String): Long {
+		val formato = if (Fuente(contexto, uri, nombre).esCarpeta) Formato.CARPETA else null
+		return anadir(contexto, uri, nombre, null, formato)
+	}
+
 	private fun anadir(contexto: Context, uri: Uri, nombre: String?, carpeta: Long?, formatoForzado: Formato? = null): Long {
 		val fuente = Fuente(contexto, uri, nombre)
 		val formato = formatoForzado ?: Formato.deExtension(fuente.extension).takeIf { it != Formato.DESCONOCIDO } ?: Formato.TXT

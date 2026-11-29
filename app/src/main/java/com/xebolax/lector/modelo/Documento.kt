@@ -62,6 +62,9 @@ object Marca {
 /** Entrada del índice (tabla de contenidos). */
 class EntradaIndice(val titulo: String, val nivel: Int, val bloque: Int)
 
+/** Capítulo: archivo del libro (ruta dentro del EPUB) que empieza en un bloque. */
+class Seccion(val bloque: Int, val ruta: String)
+
 /** Página impresa o del PDF: etiqueta ("12", "xiv") y primer bloque. */
 class Pagina(val etiqueta: String, val bloque: Int)
 
@@ -81,7 +84,20 @@ class Documento(
 	 * libro ("OEBPS/img/a.jpg"), dirección web o "data:". Para describirla.
 	 */
 	val imagenes: Map<Int, String> = emptyMap(),
+	/**
+	 * Archivo del libro en el que empieza cada capítulo (en un EPUB, la ruta del
+	 * XHTML dentro del ZIP), ordenado por bloque. Para los paquetes .vupaq: dice
+	 * en qué capítulo buscar una anotación hecha en otra app.
+	 */
+	val secciones: List<Seccion> = emptyList(),
 ) {
+	/** Ruta del archivo del libro (capítulo) en el que está un bloque, o null. */
+	fun seccionDe(bloque: Int): Seccion? {
+		var r: Seccion? = null
+		for (s in secciones) if (s.bloque <= bloque) r = s else break
+		return r
+	}
+
 	/** Número total de caracteres (para porcentajes y estadísticas). */
 	val caracteres: Long by lazy { bloques.sumOf { it.texto.length.toLong() } }
 

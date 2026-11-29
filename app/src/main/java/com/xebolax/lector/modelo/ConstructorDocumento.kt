@@ -15,6 +15,18 @@ package com.xebolax.lector.modelo
 class ConstructorDocumento {
 
 	private companion object {
+		const val NUMEROS = "uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|" +
+			"dieci\\w+|veinte|veinti\\w+|treinta|primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|sext[oa]|s[eé]ptim[oa]|" +
+			"octav[oa]|noven[oa]|d[eé]cim[oa]|[uú]ltim[oa]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|" +
+			"\\w+teen|twenty|first|second|third|fourth|fifth|last"
+		/** Título de parte (1), de capítulo (2) o de una sección suelta (3: prólogo, epílogo…), con su número (4). */
+		val TITULO = Regex(
+			"^(?:(parte|libro|part|book|tomo|volumen|volume)|(cap[ií]tulo|chapter|canto|lecci[oó]n|secci[oó]n|section)|" +
+				"(pr[oó]logo|ep[ií]logo|introducci[oó]n|prefacio|prologue|epilogue|introduction|preface|ap[eé]ndice|appendix|" +
+				"agradecimientos|acknowledgements|nota del autor|dedicatoria))\\b[\\s.:\\-—–]*([0-9]+|[ivxlcdm]+\\b|$NUMEROS)?" +
+				"(?:[\\s.:\\-—–]+.{0,70})?$",
+			RegexOption.IGNORE_CASE,
+		)
 		val VIÑETA = Regex("^[•·▪◦‣●○■□➢►✓\\-–*]\\s+")
 		val NUMERO = Regex("^(\\d{1,3}|[a-z])[.)]\\s+\\S")
 	}
@@ -39,6 +51,7 @@ class ConstructorDocumento {
 	private val indice = mutableListOf<Triple<String, Int, Any>>()
 	private val paginas = mutableListOf<Pair<String, Any>>()
 	private val imagenes = HashMap<Int, String>()
+	private val secciones = ArrayList<Seccion>()
 	private var marcasPendientes = 0
 
 	/** Número de bloques añadidos (índice del siguiente). */
@@ -112,6 +125,37 @@ class ConstructorDocumento {
 	/** Párrafos más largos que esto (caracteres) se parten por frases; 0 = no partir. */
 	var dividirParrafos = 0
 
+	/** Sin índice ni encabezados: reconocer los títulos de capítulo por su forma (ver reconocerCapitulos()). */
+	var reconocerCapitulos = false
+
+	/**
+	 * Documentos sin estructura (un Word sin estilos de título, un RTF, un PDF
+	 * sin etiquetar): los párrafos cortos que son títulos pasan a encabezados,
+	 * para poder ir de capítulo en capítulo y tener índice. Cuentan «Capítulo 3»,
+	 * «CAPÍTULO III. El encuentro», «Parte primera», «Prólogo»… (la palabra sola
+	 * solo con número, para no tomar «Capítulo aparte» por un título). Las partes
+	 * son de nivel 1 y los capítulos de nivel 2 si hay partes. Solo se aplica si
+	 * salen al menos dos títulos.
+	 */
+	private fun reconocerTitulos() {
+		val encontrados = ArrayList<Pair<Int, Boolean>>()
+		for ((i, b) in bloques.withIndex()) {
+			if (b.tipo != TipoBloque.PARRAFO) continue
+			val t = b.texto.trim()
+			if (t.length > 90 || t.endsWith(",") || t.endsWith(";")) continue
+			val m = TITULO.matchEntire(t) ?: continue
+			// La palabra de parte o capítulo, solo seguida de un número; las secciones sueltas, como estén
+			if (m.groupValues[3].isEmpty() && m.groupValues[4].isEmpty()) continue
+			encontrados += i to m.groupValues[1].isNotEmpty()
+		}
+		if (encontrados.size < 2) return
+		val hayPartes = encontrados.any { it.second }
+		for ((i, esParte) in encontrados) {
+			bloques[i].tipo = TipoBloque.ENCABEZADO
+			bloques[i].nivel = if (esParte || !hayPartes) 1 else 2
+		}
+	}
+
 	fun parrafo(texto: String, enlaces: List<Enlace> = emptyList()) = bloque(TipoBloque.PARRAFO, texto, enlaces = enlaces)
 
 	fun encabezado(texto: String, nivel: Int, enlaces: List<Enlace> = emptyList()) =
@@ -122,6 +166,14 @@ class ConstructorDocumento {
 	/** La imagen de un bloque ya añadido (ruta dentro del libro, dirección web o "data:"). */
 	fun imagen(bloque: Int, recurso: String) {
 		if (bloque in bloques.indices && recurso.isNotBlank() && bloque !in imagenes) imagenes[bloque] = recurso
+	}
+
+	/** Empieza el archivo del libro (capítulo) que tiene esa ruta: lo que se añada a continuación es suyo. */
+	fun seccion(ruta: String) {
+		if (ruta.isBlank()) return
+		// Un archivo que no dio ningún bloque no cuenta: el siguiente empieza en el mismo sitio
+		if (secciones.lastOrNull()?.bloque == bloques.size) secciones.removeAt(secciones.size - 1)
+		secciones += Seccion(bloques.size, ruta)
 	}
 
 	/** Añade una marca a un bloque ya añadido. */
@@ -221,6 +273,7 @@ class ConstructorDocumento {
 	}
 
 	fun construir(): Documento {
+		if (reconocerCapitulos && indice.isEmpty() && !tieneEncabezados()) reconocerTitulos()
 		reconocerListas()
 		val total = bloques.size
 		val limite = (total - 1).coerceAtLeast(0)
@@ -265,6 +318,7 @@ class ConstructorDocumento {
 			metadatos = metadatos.filterValues { it.isNotBlank() },
 			avisos = avisos.toList(),
 			imagenes = imagenes.toMap(),
+			secciones = secciones.filter { it.bloque < total }.toList(),
 		)
 	}
 }

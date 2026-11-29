@@ -63,7 +63,7 @@ object AccionesTalkBack {
 			e("no_leido", R.string.marcar_no_leido), e("quitar_leyendo", R.string.quitar_de_leyendo), e("editar", R.string.editar_titulo),
 			e("compartir", R.string.compartir_archivo), e("quitar", R.string.quitar_de_biblioteca),
 			o("estado", R.string.estado_de_lectura), o("colecciones", R.string.colecciones_puntos), o("serie", R.string.serie_puntos),
-			o("tipo", R.string.cambiar_tipo), o("voz_libro", R.string.voz_de_este_libro),
+			o("tipo", R.string.cambiar_tipo), o("voz_libro", R.string.voz_de_este_libro), o("paquete", R.string.paq_exportar_menu),
 			e("seleccion", R.string.seleccionar, R.string.quitar_seleccion),
 		)
 		ZonaAcciones.CARPETA -> listOf(

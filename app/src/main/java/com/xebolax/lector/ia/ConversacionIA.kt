@@ -21,12 +21,13 @@ import java.io.File
  * pregunta: lo que se envía la primera vez (puede llevar el texto del libro);
  * no se muestra.
  */
-fun AppCompatActivity.conversarConIA(titulo: String, pregunta: String, imagen: File? = null) {
+fun AppCompatActivity.conversarConIA(titulo: String, pregunta: String, imagen: File? = null, alResponder: ((String) -> Unit)? = null) {
 	val conversacion = mutableListOf(AsistenteIA.Mensaje(true, pregunta))
-	pedirRespuesta(titulo, conversacion, imagen)
+	pedirRespuesta(titulo, conversacion, imagen, alResponder)
 }
 
-private fun AppCompatActivity.pedirRespuesta(titulo: String, conversacion: MutableList<AsistenteIA.Mensaje>, imagen: File?) {
+/** alResponder: recibe la primera respuesta (la descripción de una imagen, que se guarda). */
+private fun AppCompatActivity.pedirRespuesta(titulo: String, conversacion: MutableList<AsistenteIA.Mensaje>, imagen: File?, alResponder: ((String) -> Unit)? = null) {
 	lifecycleScope.launch {
 		// La ventana de espera de toda la app (con Cancelar); sus avisos («Cargando el modelo…») los dice TalkBack sin mover el foco
 		val avance = Avance()
@@ -37,6 +38,7 @@ private fun AppCompatActivity.pedirRespuesta(titulo: String, conversacion: Mutab
 				AsistenteIA.preguntar(this@pedirRespuesta, conversacion, imagen) { aviso -> avance.decir(aviso) }
 			}
 			conversacion += AsistenteIA.Mensaje(false, respuesta)
+			alResponder?.invoke(respuesta)
 			mostrarRespuesta(titulo, conversacion, imagen, respuesta)
 		} catch (e: CancellationException) {
 			throw e

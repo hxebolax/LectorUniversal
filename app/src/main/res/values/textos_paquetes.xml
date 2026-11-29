@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paquetes .vupaq (con el Visor Universal de Windows), descripciones de imágenes guardadas y describir todas las imágenes de un libro -->
+<resources>
+	<!-- Paquetes -->
+	<string name="paq_importar">Importar un paquete</string>
+	<string name="paq_importar_menu">Importar un paquete (.vupaq)…</string>
+	<string name="paq_importar_boton">Importar</string>
+	<string name="paq_exportar">Exportar un paquete</string>
+	<string name="paq_exportar_menu">Exportar un paquete con todo (.vupaq)…</string>
+	<string name="paq_parte_documento">El documento original</string>
+	<string name="paq_parte_lectura">Por dónde vas y el tiempo de lectura</string>
+	<string name="paq_parte_anotaciones">Marcadores, notas y pasajes subrayados, con sus etiquetas</string>
+	<string name="paq_parte_descripciones">Descripciones de las imágenes</string>
+	<string name="paq_parte_pronunciacion">Reglas de pronunciación de este libro</string>
+	<string name="paq_parte_correcciones">Correcciones de estructura del Visor Universal</string>
+	<string name="paq_que_importar">Qué importar</string>
+	<string name="paq_que_exportar">Qué meter en el paquete</string>
+	<string name="paq_llevar_posicion">Llevar el libro a donde iba el paquete</string>
+	<string name="paq_dato_titulo">Título: %1$s</string>
+	<string name="paq_dato_autor">Autor: %1$s</string>
+	<string name="paq_dato_archivo">Archivo: %1$s</string>
+	<string name="paq_dato_hecho">Hecho con: %1$s (%2$s)</string>
+	<string name="paq_dato_fecha">Fecha: %1$s</string>
+	<string name="paq_sin_documento">No trae el documento, solo lo hecho en él: se aplica al libro si ya lo tienes (si no, se te pedirá).</string>
+	<string name="paq_por_ciento">%1$d %%</string>
+	<string name="paq_abriendo">Abriendo el paquete…</string>
+	<string name="paq_importando">Importando el paquete…</string>
+	<string name="paq_buscando_libro">Buscando el libro en tu biblioteca…</string>
+	<string name="paq_copiando_documento">Copiando el documento…</string>
+	<string name="paq_convirtiendo">Preparando el texto del libro…</string>
+	<string name="paq_colocando">Colocando las anotaciones: %1$d de %2$d…</string>
+	<string name="paq_guardando_descripciones">Guardando %1$d descripciones de imágenes…</string>
+	<string name="paq_juntando_anotaciones">Juntando los marcadores, las notas y los subrayados…</string>
+	<string name="paq_juntando_descripciones">Juntando %1$d descripciones de imágenes…</string>
+	<string name="paq_creando">Creando el paquete…</string>
+	<string name="paq_guardando">Guardando el paquete…</string>
+	<string name="paq_guardado">Paquete guardado. Ábrelo en el Visor Universal de Windows (Archivo, Importar un paquete) o en otro móvil con esta app.</string>
+	<string name="paq_creado_x">Paquete creado: %1$s.</string>
+	<string name="paq_compartir">Compartir el paquete</string>
+	<string name="paq_guardar_en">Guardar el paquete en…</string>
+	<string name="paq_explicacion_exportar">Un paquete junta el libro con todo lo que has hecho en él: por dónde vas, marcadores, notas, subrayados, descripciones de imágenes y pronunciación. Se abre en el Visor Universal de Windows o en otro móvil con esta app, y el libro queda igual que aquí.</string>
+	<string name="paq_nada_elegido">Marca al menos una parte.</string>
+	<string name="paq_importado">Paquete importado</string>
+	<string name="paq_importado_x">Se ha importado: %1$s.</string>
+	<string name="paq_abrir_libro">Abrir el libro</string>
+	<string name="paq_ningun_dato">ningún dato propio</string>
+	<string name="paq_con_correcciones">las correcciones de estructura</string>
+	<string name="paq_falta_libro">Este paquete no trae el documento y no encuentro «%1$s» en tu biblioteca. Elige el archivo del libro y se le aplicará lo que trae el paquete.</string>
+	<string name="paq_elegir_libro">Elegir el libro</string>
+	<string name="paq_sin_libro_elegido">No se ha elegido ningún libro: no se ha importado nada.</string>
+	<string name="paq_no_es_paquete">Este archivo no es un paquete del Visor Universal ni de Lector Universal.</string>
+	<string name="paq_danado">El paquete está dañado o incompleto y no se puede leer. Vuelve a exportarlo o a copiarlo.</string>
+	<string name="paq_no_se_lee">No se ha podido leer el paquete. Comprueba que el archivo sigue en su sitio y vuelve a intentarlo.</string>
+	<string name="paq_version_nueva">El paquete es de una versión más nueva del formato (%1$s). Actualiza la app para poder abrirlo.</string>
+	<string name="paq_documento_danado">El documento del paquete está dañado: no coincide con su huella. Vuelve a exportar el paquete.</string>
+	<string name="paq_protegido">El libro está protegido con contraseña: ábrelo una vez en el lector con su contraseña y vuelve a importar el paquete.</string>
+	<string name="paq_no_se_abre_libro">No se ha podido abrir el libro. %1$s</string>
+	<string name="paq_no_se_crea">No se ha podido crear el paquete. %1$s</string>
+	<string name="paq_leeme">Paquete de Lector Universal\n============================\n\nEste archivo junta un documento con todo lo que se ha hecho en él: por dónde\nse iba, los marcadores, las notas, los pasajes subrayados, las descripciones de\nlas imágenes y la pronunciación.\n\nDocumento: %1$s (%2$s)\nCreado: %3$s\n\nPara usarlo, ábrelo con Lector Universal para Android o con el Visor Universal\nde Windows (Archivo, Importar un paquete). El documento original está tal cual\nen la carpeta «documento»; los datos, en «datos», en JSON.\n</string>
+	<plurals name="paq_marcadores">
+		<item quantity="one">%1$d marcador</item>
+		<item quantity="other">%1$d marcadores</item>
+	</plurals>
+	<plurals name="paq_notas">
+		<item quantity="one">%1$d nota</item>
+		<item quantity="other">%1$d notas</item>
+	</plurals>
+	<plurals name="paq_resaltados">
+		<item quantity="one">%1$d pasaje subrayado</item>
+		<item quantity="other">%1$d pasajes subrayados</item>
+	</plurals>
+	<plurals name="paq_descripciones">
+		<item quantity="one">%1$d descripción de imagen</item>
+		<item quantity="other">%1$d descripciones de imágenes</item>
+	</plurals>
+	<plurals name="paq_reglas">
+		<item quantity="one">%1$d regla de pronunciación</item>
+		<item quantity="other">%1$d reglas de pronunciación</item>
+	</plurals>
+	<plurals name="paq_aproximadas">
+		<item quantity="one">%1$d anotación no estaba en el mismo sitio exacto y se ha colocado por su texto o por el porcentaje</item>
+		<item quantity="other">%1$d anotaciones no estaban en el mismo sitio exacto y se han colocado por su texto o por el porcentaje</item>
+	</plurals>
+
+	<!-- Descripciones guardadas -->
+	<string name="desc_bloque">Descripción de la imagen: %1$s</string>
+	<string name="desc_ver_guardada">Descripción de la imagen</string>
+	<string name="desc_otra_vez">Describir otra vez</string>
+	<string name="desc_procedencia">Hecha con %1$s.</string>
+	<string name="desc_prompt_general">General (cualquier documento)</string>
+	<string name="aj_leer_descripciones">Leer las descripciones de las imágenes</string>
+	<string name="aj_leer_descripciones_desc">Al llegar a una imagen ya descrita (aquí o en el Visor Universal de Windows), la voz lee su descripción. TalkBack la lee siempre, debajo de la imagen.</string>
+	<string name="aj_ofrecer_describir">Ofrecer describir las imágenes de un libro</string>
+	<string name="aj_ofrecer_describir_desc">Al abrir por primera vez un libro con varias imágenes sin describir, pregunta si quieres describirlas todas de una vez.</string>
+	<string name="aj_reconocer_capitulos">Reconocer los capítulos en documentos sin índice</string>
+	<string name="aj_reconocer_capitulos_desc">En un Word, RTF o PDF sin estructura, los títulos como «Capítulo 3», «Parte primera» o «Prólogo» pasan a ser encabezados, para ir de capítulo en capítulo y tener índice.</string>
+
+	<!-- Describir todas las imágenes -->
+	<string name="desc_lote_titulo">Describir todas las imágenes</string>
+	<string name="desc_lote_menu">Describir todas las imágenes del libro…</string>
+	<string name="desc_lote_buscando">Buscando las imágenes del libro…</string>
+	<string name="desc_lote_sin_imagenes">Este libro no tiene ninguna imagen que se pueda describir.</string>
+	<string name="desc_lote_sin_ia">No hay ninguna inteligencia artificial configurada. Elige una en Ajustes, Inteligencia artificial, desde el menú lateral.</string>
+	<string name="desc_lote_ninguna_ia">ninguna IA configurada</string>
+	<string name="desc_lote_aviso_linea">Aviso: se usará %1$s por internet con tu propia clave. Cada imagen es una petición a tu cuenta: según tu plan puede tener coste, y todo depende de tu cuota de la API. Si se agota, se para y puedes seguir otro día por donde iba. Las imágenes se envían a ese servicio.</string>
+	<string name="desc_lote_aviso_local">Aviso: se usará %1$s, en tu propio móvil, sin internet y sin coste. Puede tardar mucho: cada imagen puede llevar un minuto o más, así que un libro con muchas imágenes puede llevar horas. Sigue con la pantalla apagada; mejor con el móvil cargando.</string>
+	<string name="desc_lote_saltar_con_texto">Saltar las imágenes que ya traen su propia descripción en el libro</string>
+	<string name="desc_lote_pausa">Espera entre imágenes: %1$s</string>
+	<string name="desc_lote_pausa_elegir">Espera entre imágenes</string>
+	<string name="desc_lote_pausa_explicacion">Déjalo en 0 salvo que el servicio se queje de la cuota: la capa gratuita de Gemini limita las peticiones por minuto, y esperar unos segundos entre imágenes lo evita.</string>
+	<string name="desc_lote_empezar">Empezar a describir</string>
+	<string name="desc_lote_detener">Detener</string>
+	<string name="desc_lote_progreso_titulo">Progreso</string>
+	<string name="desc_lote_resultado">Resultado</string>
+	<string name="desc_lote_sin_resultado">Aún no se ha descrito ninguna imagen en esta tanda.</string>
+	<string name="desc_lote_listo">Listo para empezar.</string>
+	<string name="desc_lote_preparando">Preparando las imágenes…</string>
+	<string name="desc_lote_progreso">Van %1$d de %2$d imágenes (%3$d %%); quedan %4$d.</string>
+	<string name="desc_lote_ahora">Ahora: %1$s.</string>
+	<string name="desc_lote_vuelta_dos">Segunda vuelta para las que fallaron.</string>
+	<string name="desc_lote_fallo">%1$s: no se ha podido describir (%2$s)</string>
+	<string name="desc_lote_fallo_provisional">%1$s: ha fallado; se volverá a intentar al final (%2$s)</string>
+	<string name="desc_lote_nada">No queda ninguna imagen por describir.</string>
+	<string name="desc_lote_detenido">Detenido. Se han descrito %1$d imágenes y quedan %2$d; puedes volver a empezar y seguirá por donde iba.</string>
+	<string name="desc_lote_sin_tiempo">Android ha parado el trabajo porque se ha agotado su tiempo de hoy en segundo plano. Se han descrito %1$d imágenes y quedan %2$d; vuelve a empezar más tarde y seguirá por donde iba.</string>
+	<string name="desc_lote_abandonado">Se ha parado tras varios fallos seguidos. Descritas: %1$d; sin describir: %2$d. Último aviso: %3$s</string>
+	<string name="desc_lote_error">No se ha podido describir las imágenes. %1$s</string>
+	<string name="desc_lote_otro_libro">Ya se están describiendo las imágenes de «%1$s». Espera a que termine o detenlo desde su notificación.</string>
+	<string name="desc_lote_permiso_avisos">Para ver en la notificación el porcentaje y poder detener la descripción de las imágenes mientras usas otra app, la app necesita permiso para mostrar avisos.</string>
+	<string name="desc_oferta_ver">Ver las opciones</string>
+	<string name="por_ciento_n">%1$d por ciento</string>
+	<plurals name="segundos_n">
+		<item quantity="one">%1$d segundo</item>
+		<item quantity="other">%1$d segundos</item>
+	</plurals>
+	<plurals name="desc_lote_resumen">
+		<item quantity="one">El libro tiene %1$d imagen distinta. %2$d ya están descritas y quedan %3$d por describir con %4$s.</item>
+		<item quantity="other">El libro tiene %1$d imágenes distintas. %2$d ya están descritas y quedan %3$d por describir con %4$s.</item>
+	</plurals>
+	<plurals name="desc_lote_confirmar_linea">
+		<item quantity="one">Vas a describir %1$d imagen con %2$s, por internet y con tu clave. Puede tener coste según tu plan y depende de tu cuota de la API. La imagen se envía a ese servicio. ¿Empezar?</item>
+		<item quantity="other">Vas a describir %1$d imágenes con %2$s, por internet y con tu clave. Cada imagen es una petición: puede tener coste según tu plan y todo depende de tu cuota de la API; si se agota, se para y puedes seguir otro día por donde iba. Las imágenes se envían a ese servicio. ¿Empezar?</item>
+	</plurals>
+	<plurals name="desc_lote_confirmar_local">
+		<item quantity="one">Vas a describir %1$d imagen con %2$s, en tu móvil, sin internet ni coste. Puede tardar un rato. ¿Empezar?</item>
+		<item quantity="other">Vas a describir %1$d imágenes con %2$s, en tu móvil, sin internet ni coste. Puede tardar mucho: cada imagen puede llevar un minuto o más, así que pueden ser horas. Sigue con la pantalla apagada y te avisa del porcentaje en la notificación; puedes detenerlo cuando quieras. ¿Empezar?</item>
+	</plurals>
+	<plurals name="desc_lote_segunda_vuelta">
+		<item quantity="one">Vuelvo a intentar %1$d imagen que ha fallado.</item>
+		<item quantity="other">Vuelvo a intentar las %1$d imágenes que han fallado.</item>
+	</plurals>
+	<plurals name="desc_lote_terminado">
+		<item quantity="one">Terminado: descrita %1$d imagen, todas correctamente.</item>
+		<item quantity="other">Terminado: descritas %1$d imágenes, todas correctamente.</item>
+	</plurals>
+	<plurals name="desc_lote_terminado_fallos">
+		<item quantity="one">Terminado: descrita %1$d imagen y %2$d no se han podido describir. Vuelve a empezar para intentarlo con esas.</item>
+		<item quantity="other">Terminado: descritas %1$d imágenes y %2$d no se han podido describir. Vuelve a empezar para intentarlo con esas.</item>
+	</plurals>
+	<plurals name="desc_oferta_linea">
+		<item quantity="one">Este libro tiene %1$d imagen sin describir. ¿Quieres describirla con %2$s? Va por internet con tu clave: puede tener coste según tu plan y depende de tu cuota de la API.</item>
+		<item quantity="other">Este libro tiene %1$d imágenes sin describir. ¿Quieres describirlas todas de una vez con %2$s? Así la voz las leerá al pasar por ellas. Va por internet con tu clave: cada imagen es una petición, puede tener coste según tu plan y depende de tu cuota de la API.</item>
+	</plurals>
+	<plurals name="desc_oferta_local">
+		<item quantity="one">Este libro tiene %1$d imagen sin describir. ¿Quieres describirla con %2$s, en tu móvil y sin coste?</item>
+		<item quantity="other">Este libro tiene %1$d imágenes sin describir. ¿Quieres describirlas todas de una vez con %2$s? Así la voz las leerá al pasar por ellas. Se hace en tu móvil, sin internet ni coste, pero puede tardar mucho (cada imagen, un minuto o más).</item>
+	</plurals>
+</resources>

@@ -47,7 +47,8 @@ object ImagenLibro {
 		return archivo
 	}
 
-	private fun leer(contexto: Context, libro: Uri, nombreLibro: String, recurso: String): ByteArray? = when {
+	/** Los bytes de una imagen del libro tal cual (para su huella en los paquetes .vupaq y para prepararla). */
+	fun leer(contexto: Context, libro: Uri, nombreLibro: String, recurso: String): ByteArray? = when {
 		recurso.startsWith("data:") -> {
 			val datos = recurso.substringAfter(',', "")
 			if (recurso.substringBefore(',').endsWith(";base64")) Base64.decode(datos, Base64.DEFAULT)

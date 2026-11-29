@@ -152,6 +152,19 @@
 				<data android:pathPattern=".*\\.m4b" />
 				<data android:pathPattern=".*\\.chm" />
 				<data android:pathPattern=".*\\.md" />
+				<!-- Paquetes .vupaq (un libro con todo lo hecho en él); varios patrones por los nombres con puntos -->
+				<data android:pathPattern=".*\\.vupaq" />
+				<data android:pathPattern=".*\\..*\\.vupaq" />
+				<data android:pathPattern=".*\\..*\\..*\\.vupaq" />
+				<data android:pathPattern=".*\\..*\\..*\\..*\\.vupaq" />
+			</intent-filter>
+			<!-- Paquetes .vupaq por su tipo (los del Visor Universal de Windows y los de esta app) -->
+			<intent-filter android:label="@string/paq_importar">
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<data android:scheme="content" />
+				<data android:scheme="file" />
+				<data android:mimeType="application/vnd.xebolax.vupaq+zip" />
 			</intent-filter>
 			<!-- Compartir texto, un enlace o archivos con la app -->
 			<intent-filter android:label="@string/comp_leer_con_app">
@@ -304,6 +317,14 @@
 			android:exported="false"
 			android:screenOrientation="unspecified" />
 		<activity
+			android:name=".ia.DescribirTodoActivity"
+			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
+			android:exported="false" />
+		<activity
+			android:name=".paquete.PaqueteActivity"
+			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
+			android:exported="false" />
+		<activity
 			android:name=".ui.ImportarOpmlActivity"
 			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
 			android:exported="false" />
@@ -367,6 +388,11 @@
 		<!-- Exportar a audio -->
 		<service
 			android:name=".voz.ServicioExportar"
+			android:exported="false"
+			android:foregroundServiceType="dataSync" />
+		<!-- Describir todas las imágenes de un libro con la IA (puede tardar mucho) -->
+		<service
+			android:name=".ia.ServicioDescribir"
 			android:exported="false"
 			android:foregroundServiceType="dataSync" />
 

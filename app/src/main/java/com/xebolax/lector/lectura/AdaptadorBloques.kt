@@ -80,6 +80,8 @@ class AdaptadorBloques(
 		fun estado(bloque: Int): String?
 		/** Fragmentos subrayados del bloque (se dibujan subrayados). */
 		fun subrayados(bloque: Int): List<IntRange> = emptyList()
+		/** Descripción guardada de la imagen del bloque (se muestra debajo, en cursiva, y TalkBack la lee con el párrafo). */
+		fun descripcion(bloque: Int): String? = null
 	}
 
 	var apariencia: Apariencia = Apariencia.de(contexto)
@@ -213,7 +215,16 @@ class AdaptadorBloques(
 			if (fin > ini) texto.setSpan(android.text.style.UnderlineSpan(), ini, fin, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 		}
 		v.setTextIsSelectable(false)
-		v.setText(texto, android.widget.TextView.BufferType.SPANNABLE)
+		// La descripción guardada de la imagen va detrás del texto del libro (las posiciones del texto no cambian)
+		val conDescripcion = oyente.descripcion(posicion)?.let { d ->
+			android.text.SpannableStringBuilder(texto).apply {
+				append("\n")
+				val desde = length
+				append(d)
+				setSpan(StyleSpan(Typeface.ITALIC), desde, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+			}
+		} ?: texto
+		v.setText(conDescripcion, android.widget.TextView.BufferType.SPANNABLE)
 		v.movementMethod = if (b.enlaces.isNotEmpty() && !seleccionable) LinkMovementMethod.getInstance() else null
 		if (seleccionable) v.setTextIsSelectable(true)
 		v.isFocusable = true

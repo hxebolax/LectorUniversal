@@ -55,8 +55,10 @@ data class OpcionesLectura(
 	val brailleComoTexto: Boolean = true,
 	/** EPUB 3 con narración sincronizada: abrirlo con su audio (si no, solo el texto). */
 	val epubConAudio: Boolean = true,
+	/** Documentos sin índice ni encabezados (Word, RTF, PDF…): los párrafos que son títulos («Capítulo 3», «Prólogo») pasan a encabezados. */
+	val reconocerCapitulos: Boolean = true,
 ) {
-	fun firma() = "t$tablasConEncabezados p$pdfUnirLineas l$txtLineaAParrafo d$dividirParrafos i$leerImagenes b$brailleComoTexto e$epubConAudio"
+	fun firma() = "t$tablasConEncabezados p$pdfUnirLineas l$txtLineaAParrafo d$dividirParrafos i$leerImagenes b$brailleComoTexto e$epubConAudio c$reconocerCapitulos"
 }
 
 class ContextoLectura(

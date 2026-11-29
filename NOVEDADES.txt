@@ -3,6 +3,15 @@ El texto de la versión que se publica se muestra en la app al ofrecer la actual
 Para una versión nueva: sube versionCode y versionName en app\build.gradle.kts,
 añade aquí su sección y usa la opción 8 de compilar.bat.
 
+== 1.0.14
+- Paquetes .vupaq, compatibles con el Visor Universal de Windows: un solo archivo con el libro y todo lo hecho en él (por dónde vas, marcadores, notas, subrayados con sus etiquetas, descripciones de imágenes hechas con IA y pronunciación). Ábrelo desde el gestor de archivos, desde otra app o en Biblioteca, Añadir libros, Importar un paquete, y el libro queda en el móvil exactamente como estaba en el ordenador. Al revés, en las acciones del libro o en Exportar del lector, «Exportar un paquete con todo» lo guarda o lo comparte para llevarlo al Visor o a otro móvil. Importar dos veces no duplica nada.
+- Las descripciones de imágenes se guardan: la que pides con IA en el móvil y las que llegan del Visor de Windows. Al volver a una imagen ya descrita se ve la guardada, sin gastar otra vez la IA, con «Describir otra vez» por si quieres otra.
+- Las descripciones guardadas salen debajo de su imagen, TalkBack las lee con el párrafo y la lectura en voz alta las dice al pasar por ella, también al exportar a audio (se puede quitar en Ajustes de voz).
+- Describir todas las imágenes de un libro de una vez (botón IA del lector), como en el Visor de Windows: antes avisa de lo que supone (con IA por internet puede tener coste y depende de tu cuota de la API; con la IA del móvil, no cuesta nada pero puede tardar horas), y mientras trabaja dice el porcentaje, cuántas van y cuántas quedan, en pantalla y en la notificación. Se puede detener en cualquier momento y al volver a empezar sigue por donde iba. Al abrir un libro con varias imágenes sin describir, la app pregunta una vez si quieres describirlas.
+- Documentos sin índice (Word, RTF, PDF…): los títulos como «Capítulo 3», «CAPÍTULO III», «Parte primera» o «Prólogo» pasan a ser encabezados, para ir de capítulo en capítulo y tener índice (se puede quitar en Ajustes, Documentos).
+- Con TalkBack, la lista vuelve a seguir a la voz mientras lee (si el foco está en los controles de la voz), para encontrar con el dedo lo que se está leyendo.
+- La lectura en voz alta ya no se para al rato con la pantalla apagada con voces lentas como Phonon TTS: la app ya no deja de estar en primer plano mientras espera la siguiente frase.
+
 == 1.0.13
 - La lectura en voz alta ya no pierde por dónde ibas: al volver al día siguiente (con la app ya cerrada por Android), el libro se abre donde paró la voz y Leer en voz alta sigue desde esa misma frase. Antes, con TalkBack, al volver al libro se guardaba el párrafo donde habías empezado a leer.
 - Al volver al libro con la voz en pausa, la pantalla y el foco de TalkBack van al párrafo donde paró la voz, para seguir con gestos o con la voz desde ahí.

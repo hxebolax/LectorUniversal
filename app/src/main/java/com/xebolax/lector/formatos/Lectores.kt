@@ -5,7 +5,10 @@ import com.xebolax.lector.modelo.Contenido
 
 /** Constructor de documento con las opciones de lectura aplicadas. */
 fun ContextoLectura.nuevoConstructor(): ConstructorDocumento =
-	ConstructorDocumento().apply { dividirParrafos = opciones.dividirParrafos }
+	ConstructorDocumento().apply {
+		dividirParrafos = opciones.dividirParrafos
+		reconocerCapitulos = opciones.reconocerCapitulos
+	}
 
 /**
  * Punto de entrada para abrir cualquier archivo: reconoce el formato y

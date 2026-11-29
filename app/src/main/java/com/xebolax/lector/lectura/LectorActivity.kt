@@ -261,6 +261,8 @@ class LectorActivity : AppCompatActivity(), AdaptadorBloques.Oyente {
 		b.lista.isVisible = true
 		cargarMarcadores()
 		cargarSubrayados()
+		cargarDescripciones()
+		ofrecerDescribirTodo(d)
 		// Elementos que tiene el documento (en segundo plano: en libros enormes tarda un poco)
 		// Por qué se navega en este libro: el último que usaste en él (si no, el general)
 		runCatching { org.json.JSONObject(l.ajustes).optString("navegacion") }.getOrNull()?.takeIf { it.isNotEmpty() }
@@ -344,6 +346,14 @@ class LectorActivity : AppCompatActivity(), AdaptadorBloques.Oyente {
 		b.botonExportar.setOnClickListener {
 			elegir(getString(R.string.exportar), listOf(
 				getString(R.string.exportar_texto) to { exportar.launch((doc?.titulo?.ifBlank { null } ?: libro?.tituloVisible ?: "texto") + ".txt") },
+				// Un paquete .vupaq: el libro con todo lo hecho en él, para el Visor Universal de Windows o para otro móvil
+				getString(R.string.paq_exportar_menu) to {
+					if (idLibro <= 0) avisar(getString(R.string.solo_biblioteca))
+					else {
+						guardarPosicion()
+						com.xebolax.lector.paquete.PaqueteActivity.exportar(this, idLibro)
+					}
+				},
 				getString(R.string.exportar_audio_opcion) to {
 					when {
 						idLibro <= 0 -> avisar(getString(R.string.solo_biblioteca))
@@ -436,7 +446,13 @@ class LectorActivity : AppCompatActivity(), AdaptadorBloques.Oyente {
 
 	private val alErrorVoz: (String) -> Unit = { texto -> avisar(texto) }
 
+	override fun onStart() {
+		super.onStart()
+		com.xebolax.lector.ia.ServicioDescribir.registrar(oyenteLote)
+	}
+
 	override fun onStop() {
+		com.xebolax.lector.ia.ServicioDescribir.desregistrar(oyenteLote)
 		super.onStop()
 		ajustesAlSalir = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).all.toString()
 	}
@@ -773,7 +789,7 @@ class LectorActivity : AppCompatActivity(), AdaptadorBloques.Oyente {
 				lista += getString(R.string.abrir_enlace_x, texto) to { alAbrirEnlace(bloque, e) }
 			}
 			"describir" -> {
-				if (d.imagenes.containsKey(bloque)) lista += getString(R.string.describir_imagen) to { describirImagen(bloque) }
+				if (d.imagenes.containsKey(bloque)) lista += nombreDescribir(bloque) to { describirImagen(bloque) }
 				if (esPdf) d.paginaDe(bloque)?.let { pag -> lista += getString(R.string.describir_pagina_n, pag.etiqueta) to { describirPagina(bloque) } }
 			}
 			else -> accionParrafo(clave, bloque)?.let { lista += it }
@@ -918,7 +934,7 @@ class LectorActivity : AppCompatActivity(), AdaptadorBloques.Oyente {
 		val bl = d.bloques.getOrNull(bloque) ?: return
 		val opciones = mutableListOf<Accion>()
 		for (e in bl.enlaces) opciones += getString(R.string.abrir_enlace_x, bl.texto.substring(e.inicio, e.fin).take(50)) to { alAbrirEnlace(bloque, e) }
-		if (d.imagenes.containsKey(bloque)) opciones += getString(R.string.describir_imagen) to { describirImagen(bloque) }
+		if (d.imagenes.containsKey(bloque)) opciones += nombreDescribir(bloque) to { describirImagen(bloque) }
 		if (esPdf) d.paginaDe(bloque)?.let { pag -> opciones += getString(R.string.describir_pagina_n, pag.etiqueta) to { describirPagina(bloque) } }
 		for (accion in ORDEN_ACCIONES) accionParrafo(accion, bloque)?.let { opciones += it }
 		elegir(bl.texto.take(80), opciones.distinctBy { it.first })
@@ -1161,6 +1177,65 @@ class LectorActivity : AppCompatActivity(), AdaptadorBloques.Oyente {
 	// --- Marcadores y notas -------------------------------------------------------------------
 
 	private var subrayadosPorBloque: Map<Int, List<com.xebolax.lector.datos.Subrayado>> = emptyMap()
+
+	// --- Descripciones guardadas de las imágenes ---------------------------------------------
+
+	/** Bloque → descripción guardada de su imagen (hecha aquí con IA o llegada del Visor de Windows en un paquete). */
+	private var descripcionesPorBloque: Map<Int, com.xebolax.lector.datos.DescripcionImagen> = emptyMap()
+
+	private fun cargarDescripciones() {
+		val d = doc ?: return
+		if (idLibro <= 0 || d.imagenes.isEmpty()) return
+		lifecycleScope.launch {
+			val nuevas = withContext(Dispatchers.IO) { com.xebolax.lector.ia.Descripciones.porBloque(this@LectorActivity, idLibro, d) }
+			if (doc !== d) return@launch
+			val cambiados = (descripcionesPorBloque.keys + nuevas.keys).filter { descripcionesPorBloque[it]?.texto != nuevas[it]?.texto }
+			descripcionesPorBloque = nuevas
+			cambiados.forEach { adaptador?.notifyItemChanged(it) }
+		}
+	}
+
+	override fun descripcion(bloque: Int): String? =
+		descripcionesPorBloque[bloque]?.let { com.xebolax.lector.ia.Descripciones.textoAnadido(this, it) }
+
+	/** Mientras se describen todas las imágenes de este libro, cada descripción nueva sale ya bajo su imagen. */
+	private var descritasVistas = -1
+	private val oyenteLote = com.xebolax.lector.ia.ServicioDescribir.Oyente { pr ->
+		if (pr.libro == idLibro && pr.descritas != descritasVistas) {
+			descritasVistas = pr.descritas
+			cargarDescripciones()
+		}
+	}
+
+	/**
+	 * Un libro con imágenes sin describir: se pregunta una vez (por libro) si se
+	 * describen todas, si hay una IA configurada y no se ha quitado la pregunta en Ajustes.
+	 */
+	private fun ofrecerDescribirTodo(d: Documento) {
+		val l = libro ?: return
+		if (l.id <= 0 || d.imagenes.isEmpty() || !p.ofrecerDescribirTodo || d.avisos.isNotEmpty()) return
+		if (com.xebolax.lector.ia.ServicioDescribir.trabajando()) return
+		val ajustes = runCatching { org.json.JSONObject(db.libro(l.id)?.ajustes ?: l.ajustes) }.getOrDefault(org.json.JSONObject())
+		if (ajustes.optBoolean("oferta_describir")) return
+		lifecycleScope.launch {
+			val proveedor = com.xebolax.lector.ia.AsistenteIA.elegir(this@LectorActivity) ?: return@launch
+			val faltan = withContext(Dispatchers.IO) {
+				val ya = db.descripciones(l.id).keys
+				com.xebolax.lector.ia.Descripciones.imagenesDelLibro(d).count { (ref, bloque) -> ref !in ya && !com.xebolax.lector.ia.Descripciones.tieneTextoPropio(d, bloque) }
+			}
+			// Unas pocas no merecen la pregunta (se describen una a una al llegar)
+			if (faltan < 3 || doc !== d || isFinishing) return@launch
+			withContext(Dispatchers.IO) { db.guardarAjustesLibro(l.id, ajustes.put("oferta_describir", true)) }
+			val nombre = com.xebolax.lector.ia.AsistenteIA.nombre(this@LectorActivity, proveedor)
+			val enLinea = com.xebolax.lector.ia.Descripciones.esEnLinea(this@LectorActivity)
+			MaterialAlertDialogBuilder(this@LectorActivity)
+				.setTitle(R.string.desc_lote_titulo)
+				.setMessage(resources.getQuantityString(if (enLinea) R.plurals.desc_oferta_linea else R.plurals.desc_oferta_local, faltan, faltan, nombre))
+				.setPositiveButton(R.string.desc_oferta_ver) { _, _ -> com.xebolax.lector.ia.DescribirTodoActivity.abrir(this@LectorActivity, l.id) }
+				.setNegativeButton(R.string.ahora_no, null)
+				.show()
+		}
+	}
 
 	private fun cargarSubrayados() {
 		if (idLibro <= 0) return
@@ -1407,8 +1482,10 @@ class LectorActivity : AppCompatActivity(), AdaptadorBloques.Oyente {
 			actual = e.bloque
 			posicionDeLaVoz = true
 			// La lista sigue a la voz, sin mover el foco de TalkBack (no se oyen dos voces).
-			// Con TalkBack no se desplaza: el foco podría saltar a otro párrafo y leerse encima de la voz
-			if (p.seguirLectura && !lectorActivo()) {
+			// Con TalkBack solo se desplaza si el foco no está en el texto (lo normal: en Pausa del panel),
+			// así al tocar la pantalla se encuentra lo que se lee; si el foco está en un párrafo, no se mueve,
+			// porque podría saltar a otro párrafo y leerse encima de la voz
+			if (p.seguirLectura && (!lectorActivo() || !focoEnLaLista())) {
 				val gestor = b.lista.layoutManager as LinearLayoutManager
 				if (e.bloque < gestor.findFirstVisibleItemPosition() || e.bloque > gestor.findLastCompletelyVisibleItemPosition()) {
 					gestor.scrollToPositionWithOffset(e.bloque, 0)
@@ -1493,25 +1570,57 @@ class LectorActivity : AppCompatActivity(), AdaptadorBloques.Oyente {
 		)
 	}
 
-	/** Imagen del párrafo: enviarla a una app que la describa (Be My Eyes, Gemini, Lookout...) o verla. */
-	private fun describirImagen(bloque: Int) {
+	/** «Descripción de la imagen» si ya está descrita (se ve la guardada); si no, «Describir imagen». */
+	private fun nombreDescribir(bloque: Int) = getString(if (descripcionesPorBloque.containsKey(bloque)) R.string.desc_ver_guardada else R.string.describir_imagen)
+
+	/**
+	 * Imagen del párrafo. Si ya está descrita (aquí o en el Visor Universal de
+	 * Windows), se enseña la descripción guardada sin volver a llamar a la IA,
+	 * con «Describir otra vez». Si no: describirla con IA (la respuesta se
+	 * guarda), leer su texto, enviarla a una app que la describa o verla.
+	 */
+	private fun describirImagen(bloque: Int, otraVez: Boolean = false) {
 		val recurso = doc?.imagenes?.get(bloque) ?: return
 		val l = libro ?: return
+		val guardada = descripcionesPorBloque[bloque]
+		if (guardada != null && !otraVez) {
+			val procedencia = listOf(guardada.modelo, guardada.fecha).filter { it.isNotBlank() }.joinToString(", ")
+			MaterialAlertDialogBuilder(this)
+				.setTitle(R.string.desc_ver_guardada)
+				.setMessage(guardada.texto + if (procedencia.isNotBlank()) "\n\n" + getString(R.string.desc_procedencia, procedencia) else "")
+				.setPositiveButton(R.string.cerrar, null)
+				.setNeutralButton(R.string.copiar) { _, _ -> copiar(guardada.texto) }
+				.setNegativeButton(R.string.desc_otra_vez) { _, _ -> describirImagen(bloque, otraVez = true) }
+				.show()
+			return
+		}
 		lifecycleScope.launch {
 			// Con la ventana de espera (y Cancelar): sacar la imagen de un libro grande o de la web tarda
 			val archivo = conEspera(getString(R.string.describir_imagen), getString(R.string.preparando_imagen)) {
 				withContext(Dispatchers.IO) { ImagenLibro.preparar(this@LectorActivity, Uri.parse(l.uri), l.nombre, recurso) }
 			} ?: return@launch avisar(getString(R.string.imagen_no_disponible))
 			val texto = doc?.bloques?.getOrNull(bloque)?.texto.orEmpty()
-			opcionesImagen(getString(R.string.describir_imagen), archivo, getString(R.string.ia_pedir_descripcion, texto.take(300)), texto)
+			val pregunta = com.xebolax.lector.ia.Descripciones.pregunta(this@LectorActivity, doc, bloque)
+			// Lo que diga la IA se guarda: al volver a esta imagen (o al leer en voz alta) ya no hay que pedirlo
+			val guardar: ((String) -> Unit)? = if (l.id > 0 && com.xebolax.lector.ia.Descripciones.guardable(recurso)) { respuesta ->
+				lifecycleScope.launch {
+					val modelo = com.xebolax.lector.ia.Descripciones.modelo(this@LectorActivity)
+					withContext(Dispatchers.IO) {
+						db.guardarDescripcion(com.xebolax.lector.ia.Descripciones.nueva(this@LectorActivity, l.id, recurso, respuesta, modelo))
+					}
+					cargarDescripciones()
+					LectorVoz.recargarDescripciones(l.id)
+				}
+			} else null
+			opcionesImagen(getString(R.string.describir_imagen), archivo, pregunta, texto, guardar)
 		}
 	}
 
 	/** Lo que se puede hacer con una imagen o una página: describirla con IA, leer su texto, enviarla o verla. */
-	private fun opcionesImagen(titulo: String, archivo: java.io.File, pregunta: String, texto: String) {
+	private fun opcionesImagen(titulo: String, archivo: java.io.File, pregunta: String, texto: String, alDescribir: ((String) -> Unit)? = null) {
 		val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.archivos", archivo)
 		elegir(titulo, listOf(
-			getString(R.string.describir_aqui) to { conversarConIA(titulo, pregunta, archivo) },
+			getString(R.string.describir_aqui) to { conversarConIA(titulo, pregunta, archivo, alDescribir) },
 			getString(R.string.ocr_leer_texto) to {
 				lifecycleScope.launch {
 					try {
@@ -1643,7 +1752,9 @@ class LectorActivity : AppCompatActivity(), AdaptadorBloques.Oyente {
 			},
 			getString(R.string.ia_explicar_parrafo) to { preguntarIA(bloque, "explicar") },
 			getString(R.string.traducir_parrafo) to { traducir(bloque) },
-		) + (if (esPdf || esComic) listOf(getString(R.string.ocr_todo) to { ocrPdf() }) else emptyList()))
+		) + (if (idLibro > 0 && doc?.imagenes?.isNotEmpty() == true) listOf(getString(R.string.desc_lote_menu) to {
+			com.xebolax.lector.ia.DescribirTodoActivity.abrir(this, idLibro)
+		}) else emptyList()) + (if (esPdf || esComic) listOf(getString(R.string.ocr_todo) to { ocrPdf() }) else emptyList()))
 	}
 
 	/** Bloques del capítulo (o sección) en el que está un bloque. */

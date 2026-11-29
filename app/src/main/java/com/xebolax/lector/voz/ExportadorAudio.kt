@@ -54,6 +54,10 @@ class ExportadorAudio(private val c: Context) {
 		val temporal = File(c.cacheDir, "exportar").apply { deleteRecursively(); mkdirs() }
 		val p = Preferencias(c)
 		val pronunciador = if (p.pronunciacionActiva) Pronunciador(c, idLibro.takeIf { it > 0 }) else null
+		// Las descripciones guardadas de las imágenes se dicen igual que al leer en voz alta
+		descripciones = if (com.xebolax.lector.ia.Descripciones.seLeen(c)) withContext(Dispatchers.IO) {
+			com.xebolax.lector.ia.Descripciones.porBloque(c, idLibro, doc).mapValues { com.xebolax.lector.ia.Descripciones.textoAnadido(c, it.value) }
+		} else emptyMap()
 		val total = doc.caracteres.coerceAtLeast(1)
 		// Lo que ya hay en la carpeta, de una vez (buscar archivo a archivo en una carpeta del sistema es muy lento)
 		val existentes = withContext(Dispatchers.IO) { subcarpeta.listFiles().associateBy { it.name } }
@@ -114,15 +118,19 @@ class ExportadorAudio(private val c: Context) {
 		return lista
 	}
 
+	/** Bloque → «Descripción de la imagen: …» (las guardadas del libro). */
+	private var descripciones: Map<Int, String> = emptyMap()
+
 	private fun trozos(doc: Documento, bloques: IntRange, p: Preferencias, pronunciador: Pronunciador?): List<String> {
 		val trozos = ArrayList<String>()
 		val actual = StringBuilder()
 		for (b in bloques) {
 			val bl = doc.bloques.getOrNull(b) ?: continue
 			if (bl.tipo == TipoBloque.SEPARADOR || (p.saltarNotas && bl.tipo == TipoBloque.NOTA)) continue
-			for ((k, r) in Segmentador.frases(bl.texto).withIndex()) {
+			val textoB = descripciones[b]?.let { bl.texto + "\n" + it } ?: bl.texto
+			for ((k, r) in Segmentador.frases(textoB).withIndex()) {
 				// Lo mismo que se dice al leer en voz alta (notas, direcciones, paréntesis, pronunciación, páginas)
-				val frase = LectorVoz.textoParaDecir(c, p, doc, b, bl.texto.substring(r.first, r.last + 1), k == 0, pronunciador)
+				val frase = LectorVoz.textoParaDecir(c, p, doc, b, textoB.substring(r.first, r.last + 1), k == 0, pronunciador)
 				if (frase.isBlank()) continue
 				if (actual.length + frase.length > 2500 && actual.isNotEmpty()) {
 					trozos += actual.toString()

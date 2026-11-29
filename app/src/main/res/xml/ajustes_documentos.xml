@@ -24,6 +24,11 @@
 		android:summary="@string/aj_pdf_unir_lineas_desc"
 		android:defaultValue="true" />
 	<SwitchPreferenceCompat
+		android:key="reconocer_capitulos"
+		android:title="@string/aj_reconocer_capitulos"
+		android:summary="@string/aj_reconocer_capitulos_desc"
+		android:defaultValue="true" />
+	<SwitchPreferenceCompat
 		android:key="txt_linea_parrafo"
 		android:title="@string/aj_txt_linea_parrafo"
 		android:summary="@string/aj_txt_linea_parrafo_desc"

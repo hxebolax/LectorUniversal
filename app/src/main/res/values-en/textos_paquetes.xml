@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- .vupaq packages (with Visor Universal for Windows), saved image descriptions and describing all the images of a book -->
+<resources>
+	<!-- Packages -->
+	<string name="paq_importar">Import a package</string>
+	<string name="paq_importar_menu">Import a package (.vupaq)…</string>
+	<string name="paq_importar_boton">Import</string>
+	<string name="paq_exportar">Export a package</string>
+	<string name="paq_exportar_menu">Export a package with everything (.vupaq)…</string>
+	<string name="paq_parte_documento">The original document</string>
+	<string name="paq_parte_lectura">Where you are and the reading time</string>
+	<string name="paq_parte_anotaciones">Bookmarks, notes and underlined passages, with their tags</string>
+	<string name="paq_parte_descripciones">Image descriptions</string>
+	<string name="paq_parte_pronunciacion">Pronunciation rules for this book</string>
+	<string name="paq_parte_correcciones">Structure corrections from Visor Universal</string>
+	<string name="paq_que_importar">What to import</string>
+	<string name="paq_que_exportar">What to put in the package</string>
+	<string name="paq_llevar_posicion">Take the book to where the package was</string>
+	<string name="paq_dato_titulo">Title: %1$s</string>
+	<string name="paq_dato_autor">Author: %1$s</string>
+	<string name="paq_dato_archivo">File: %1$s</string>
+	<string name="paq_dato_hecho">Made with: %1$s (%2$s)</string>
+	<string name="paq_dato_fecha">Date: %1$s</string>
+	<string name="paq_sin_documento">It does not include the document, only what was done in it: it is applied to the book if you already have it (if not, you will be asked for it).</string>
+	<string name="paq_por_ciento">%1$d %%</string>
+	<string name="paq_abriendo">Opening the package…</string>
+	<string name="paq_importando">Importing the package…</string>
+	<string name="paq_buscando_libro">Looking for the book in your library…</string>
+	<string name="paq_copiando_documento">Copying the document…</string>
+	<string name="paq_convirtiendo">Preparing the text of the book…</string>
+	<string name="paq_colocando">Placing the annotations: %1$d of %2$d…</string>
+	<string name="paq_guardando_descripciones">Saving %1$d image descriptions…</string>
+	<string name="paq_juntando_anotaciones">Gathering bookmarks, notes and underlines…</string>
+	<string name="paq_juntando_descripciones">Gathering %1$d image descriptions…</string>
+	<string name="paq_creando">Creating the package…</string>
+	<string name="paq_guardando">Saving the package…</string>
+	<string name="paq_guardado">Package saved. Open it in Visor Universal for Windows (File, Import a package) or on another phone with this app.</string>
+	<string name="paq_creado_x">Package created: %1$s.</string>
+	<string name="paq_compartir">Share the package</string>
+	<string name="paq_guardar_en">Save the package to…</string>
+	<string name="paq_explicacion_exportar">A package puts the book together with everything you did in it: where you are, bookmarks, notes, underlines, image descriptions and pronunciation. It opens in Visor Universal for Windows or on another phone with this app, and the book stays just as it is here.</string>
+	<string name="paq_nada_elegido">Check at least one part.</string>
+	<string name="paq_importado">Package imported</string>
+	<string name="paq_importado_x">Imported: %1$s.</string>
+	<string name="paq_abrir_libro">Open the book</string>
+	<string name="paq_ningun_dato">no data of its own</string>
+	<string name="paq_con_correcciones">the structure corrections</string>
+	<string name="paq_falta_libro">This package does not include the document and I cannot find «%1$s» in your library. Choose the book file and what the package brings will be applied to it.</string>
+	<string name="paq_elegir_libro">Choose the book</string>
+	<string name="paq_sin_libro_elegido">No book was chosen: nothing was imported.</string>
+	<string name="paq_no_es_paquete">This file is not a Visor Universal or Lector Universal package.</string>
+	<string name="paq_danado">The package is damaged or incomplete and cannot be read. Export or copy it again.</string>
+	<string name="paq_no_se_lee">The package could not be read. Check that the file is still there and try again.</string>
+	<string name="paq_version_nueva">The package uses a newer version of the format (%1$s). Update the app to open it.</string>
+	<string name="paq_documento_danado">The document in the package is damaged: it does not match its fingerprint. Export the package again.</string>
+	<string name="paq_protegido">The book is password protected: open it once in the reader with its password and import the package again.</string>
+	<string name="paq_no_se_abre_libro">The book could not be opened. %1$s</string>
+	<string name="paq_no_se_crea">The package could not be created. %1$s</string>
+	<string name="paq_leeme">Lector Universal package\n========================\n\nThis file puts a document together with everything done in it: where you\nwere, bookmarks, notes, underlined passages, image descriptions and\npronunciation.\n\nDocument: %1$s (%2$s)\nCreated: %3$s\n\nTo use it, open it with Lector Universal for Android or with Visor Universal\nfor Windows (File, Import a package). The original document is unchanged in\nthe «documento» folder; the data, in «datos», as JSON.\n</string>
+	<plurals name="paq_marcadores">
+		<item quantity="one">%1$d bookmark</item>
+		<item quantity="other">%1$d bookmarks</item>
+	</plurals>
+	<plurals name="paq_notas">
+		<item quantity="one">%1$d note</item>
+		<item quantity="other">%1$d notes</item>
+	</plurals>
+	<plurals name="paq_resaltados">
+		<item quantity="one">%1$d underlined passage</item>
+		<item quantity="other">%1$d underlined passages</item>
+	</plurals>
+	<plurals name="paq_descripciones">
+		<item quantity="one">%1$d image description</item>
+		<item quantity="other">%1$d image descriptions</item>
+	</plurals>
+	<plurals name="paq_reglas">
+		<item quantity="one">%1$d pronunciation rule</item>
+		<item quantity="other">%1$d pronunciation rules</item>
+	</plurals>
+	<plurals name="paq_aproximadas">
+		<item quantity="one">%1$d annotation was not in exactly the same place and was placed by its text or by the percentage</item>
+		<item quantity="other">%1$d annotations were not in exactly the same place and were placed by their text or by the percentage</item>
+	</plurals>
+
+	<!-- Saved descriptions -->
+	<string name="desc_bloque">Image description: %1$s</string>
+	<string name="desc_ver_guardada">Image description</string>
+	<string name="desc_otra_vez">Describe again</string>
+	<string name="desc_procedencia">Made with %1$s.</string>
+	<string name="desc_prompt_general">General (any document)</string>
+	<string name="aj_leer_descripciones">Read image descriptions</string>
+	<string name="aj_leer_descripciones_desc">When reaching an image that is already described (here or in Visor Universal for Windows), the voice reads its description. TalkBack always reads it, below the image.</string>
+	<string name="aj_ofrecer_describir">Offer to describe the images of a book</string>
+	<string name="aj_ofrecer_describir_desc">When you first open a book with several undescribed images, ask whether you want to describe them all at once.</string>
+	<string name="aj_reconocer_capitulos">Recognize chapters in documents without a table of contents</string>
+	<string name="aj_reconocer_capitulos_desc">In a Word, RTF or PDF file without structure, titles such as «Chapter 3», «Part One» or «Prologue» become headings, so you can move from chapter to chapter and have a table of contents.</string>
+
+	<!-- Describe all images -->
+	<string name="desc_lote_titulo">Describe all images</string>
+	<string name="desc_lote_menu">Describe all the images in the book…</string>
+	<string name="desc_lote_buscando">Looking for the images in the book…</string>
+	<string name="desc_lote_sin_imagenes">This book has no images that can be described.</string>
+	<string name="desc_lote_sin_ia">No artificial intelligence is set up. Choose one in Settings, Artificial intelligence, from the side menu.</string>
+	<string name="desc_lote_ninguna_ia">no AI set up</string>
+	<string name="desc_lote_aviso_linea">Notice: %1$s will be used over the internet with your own key. Each image is a request to your account: depending on your plan it may cost money, and everything depends on your API quota. If it runs out, it stops and you can continue another day where it left off. The images are sent to that service.</string>
+	<string name="desc_lote_aviso_local">Notice: %1$s will be used on your own phone, without internet and at no cost. It may take a long time: each image can take a minute or more, so a book with many images can take hours. It keeps going with the screen off; better with the phone charging.</string>
+	<string name="desc_lote_saltar_con_texto">Skip images that already have their own description in the book</string>
+	<string name="desc_lote_pausa">Wait between images: %1$s</string>
+	<string name="desc_lote_pausa_elegir">Wait between images</string>
+	<string name="desc_lote_pausa_explicacion">Leave it at 0 unless the service complains about the quota: the free tier of Gemini limits requests per minute, and waiting a few seconds between images avoids it.</string>
+	<string name="desc_lote_empezar">Start describing</string>
+	<string name="desc_lote_detener">Stop</string>
+	<string name="desc_lote_progreso_titulo">Progress</string>
+	<string name="desc_lote_resultado">Result</string>
+	<string name="desc_lote_sin_resultado">No image has been described in this run yet.</string>
+	<string name="desc_lote_listo">Ready to start.</string>
+	<string name="desc_lote_preparando">Preparing the images…</string>
+	<string name="desc_lote_progreso">%1$d of %2$d images done (%3$d %%); %4$d left.</string>
+	<string name="desc_lote_ahora">Now: %1$s.</string>
+	<string name="desc_lote_vuelta_dos">Second round for the ones that failed.</string>
+	<string name="desc_lote_fallo">%1$s: could not be described (%2$s)</string>
+	<string name="desc_lote_fallo_provisional">%1$s: failed; it will be tried again at the end (%2$s)</string>
+	<string name="desc_lote_nada">There are no images left to describe.</string>
+	<string name="desc_lote_detenido">Stopped. %1$d images were described and %2$d are left; start again and it will continue where it left off.</string>
+	<string name="desc_lote_sin_tiempo">Android stopped the work because its background time for today ran out. %1$d images were described and %2$d are left; start again later and it will continue where it left off.</string>
+	<string name="desc_lote_abandonado">Stopped after several failures in a row. Described: %1$d; not described: %2$d. Last message: %3$s</string>
+	<string name="desc_lote_error">The images could not be described. %1$s</string>
+	<string name="desc_lote_otro_libro">The images of «%1$s» are already being described. Wait for it to finish or stop it from its notification.</string>
+	<string name="desc_lote_permiso_avisos">To see the percentage in the notification and be able to stop the image descriptions while you use another app, the app needs permission to show notifications.</string>
+	<string name="desc_oferta_ver">See the options</string>
+	<string name="por_ciento_n">%1$d percent</string>
+	<plurals name="segundos_n">
+		<item quantity="one">%1$d second</item>
+		<item quantity="other">%1$d seconds</item>
+	</plurals>
+	<plurals name="desc_lote_resumen">
+		<item quantity="one">The book has %1$d distinct image. %2$d are already described and %3$d are left to describe with %4$s.</item>
+		<item quantity="other">The book has %1$d distinct images. %2$d are already described and %3$d are left to describe with %4$s.</item>
+	</plurals>
+	<plurals name="desc_lote_confirmar_linea">
+		<item quantity="one">You are going to describe %1$d image with %2$s, over the internet with your key. It may cost money depending on your plan and depends on your API quota. The image is sent to that service. Start?</item>
+		<item quantity="other">You are going to describe %1$d images with %2$s, over the internet with your key. Each image is a request: it may cost money depending on your plan and everything depends on your API quota; if it runs out, it stops and you can continue another day where it left off. The images are sent to that service. Start?</item>
+	</plurals>
+	<plurals name="desc_lote_confirmar_local">
+		<item quantity="one">You are going to describe %1$d image with %2$s, on your phone, without internet and at no cost. It may take a while. Start?</item>
+		<item quantity="other">You are going to describe %1$d images with %2$s, on your phone, without internet and at no cost. It may take a long time: each image can take a minute or more, so it may be hours. It keeps going with the screen off and shows the percentage in the notification; you can stop it whenever you want. Start?</item>
+	</plurals>
+	<plurals name="desc_lote_segunda_vuelta">
+		<item quantity="one">Trying again %1$d image that failed.</item>
+		<item quantity="other">Trying again the %1$d images that failed.</item>
+	</plurals>
+	<plurals name="desc_lote_terminado">
+		<item quantity="one">Finished: %1$d image described, all correctly.</item>
+		<item quantity="other">Finished: %1$d images described, all correctly.</item>
+	</plurals>
+	<plurals name="desc_lote_terminado_fallos">
+		<item quantity="one">Finished: %1$d image described and %2$d could not be described. Start again to retry those.</item>
+		<item quantity="other">Finished: %1$d images described and %2$d could not be described. Start again to retry those.</item>
+	</plurals>
+	<plurals name="desc_oferta_linea">
+		<item quantity="one">This book has %1$d undescribed image. Do you want to describe it with %2$s? It goes over the internet with your key: it may cost money depending on your plan and depends on your API quota.</item>
+		<item quantity="other">This book has %1$d undescribed images. Do you want to describe them all at once with %2$s? Then the voice will read them as it reaches them. It goes over the internet with your key: each image is a request, it may cost money depending on your plan and depends on your API quota.</item>
+	</plurals>
+	<plurals name="desc_oferta_local">
+		<item quantity="one">This book has %1$d undescribed image. Do you want to describe it with %2$s, on your phone and at no cost?</item>
+		<item quantity="other">This book has %1$d undescribed images. Do you want to describe them all at once with %2$s? Then the voice will read them as it reaches them. It is done on your phone, without internet and at no cost, but it may take a long time (a minute or more per image).</item>
+	</plurals>
+</resources>

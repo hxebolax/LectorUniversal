@@ -76,6 +76,7 @@ class Preferencias(private val contexto: Context) {
 			leerImagenes = p.getBoolean("leer_imagenes", true),
 			brailleComoTexto = p.getBoolean("braille_texto", true),
 			epubConAudio = p.getBoolean("epub_con_audio", true),
+			reconocerCapitulos = p.getBoolean("reconocer_capitulos", true),
 		)
 
 	// --- Voz
@@ -92,6 +93,18 @@ class Preferencias(private val contexto: Context) {
 	/** Detectar el idioma de los párrafos que el libro no marca (para cambiar de voz). */
 	val detectarIdioma get() = p.getBoolean("detectar_idioma", false)
 	val saltarNotas get() = p.getBoolean("saltar_notas", false)
+	/** La voz lee la descripción guardada de una imagen (hecha con IA aquí o en el Visor de Windows) al pasar por ella. */
+	val leerDescripciones get() = p.getBoolean("leer_descripciones", true)
+	/** Al abrir un libro con imágenes sin describir, preguntar si se describen todas (una vez por libro). */
+	val ofrecerDescribirTodo get() = p.getBoolean("ofrecer_describir_todo", true)
+	/** Describir todas las imágenes: segundos de espera entre una y otra (la capa gratuita de Gemini limita las peticiones por minuto). */
+	var pausaLote: Int
+		get() = entero("ia_pausa_lote", 0).coerceIn(0, 60)
+		set(v) = p.edit().putInt("ia_pausa_lote", v.coerceIn(0, 60)).apply()
+	/** Describir todas las imágenes: saltar las que ya traen su propio texto en el libro. */
+	var saltarConTexto: Boolean
+		get() = p.getBoolean("ia_saltar_con_texto", false)
+		set(v) = p.edit().putBoolean("ia_saltar_con_texto", v).apply()
 	/** Seguir al volver a conectar los auriculares (si se pausó al quitarlos hace poco). */
 	val reanudarAlConectar get() = p.getBoolean("reanudar_al_conectar", true)
 	/** Temporizador automático: al reproducir dentro de una franja horaria (por ejemplo, por la noche). */

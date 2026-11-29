@@ -31,7 +31,7 @@ import java.util.zip.GZIPOutputStream
 object CacheContenido {
 
 	/** Súbela cuando cambie cualquier lector de formato o el modelo. */
-	const val VERSION = 7
+	const val VERSION = 8
 	private const val MAGICO = 0x4C55_4331 // "LUC1"
 	private const val MAXIMO_BYTES = 400L * 1024 * 1024
 
@@ -225,6 +225,11 @@ object CacheContenido {
 			s.writeInt(bloque)
 			s.texto(recurso)
 		}
+		s.writeInt(d.secciones.size)
+		for (sc in d.secciones) {
+			s.writeInt(sc.bloque)
+			s.texto(sc.ruta)
+		}
 	}
 
 	private fun escribirAudio(s: DataOutputStream, l: LibroAudio) {
@@ -297,7 +302,9 @@ object CacheContenido {
 		val paginas = List(e.readInt()) { Pagina(e.texto(), e.readInt()) }
 		val imagenes = HashMap<Int, String>()
 		repeat(e.readInt()) { imagenes[e.readInt()] = e.texto() }
-		return Documento(titulo, autor, idioma, bloques, indice, paginas, metadatos, avisos, imagenes)
+		val secciones = ArrayList<com.xebolax.lector.modelo.Seccion>()
+		repeat(e.readInt()) { secciones += com.xebolax.lector.modelo.Seccion(e.readInt(), e.texto()) }
+		return Documento(titulo, autor, idioma, bloques, indice, paginas, metadatos, avisos, imagenes, secciones)
 	}
 
 	private fun leerAudio(e: DataInputStream): LibroAudio {

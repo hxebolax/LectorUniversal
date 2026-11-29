@@ -61,7 +61,7 @@ class CompartidosActivity : AppCompatActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		// Lo que llega de otra app y en Ajustes va a la biblioteca: se le pasa tal cual
-		if (savedInstanceState == null && esRecibido(intent) && Compartidos.vaABiblioteca(this)) {
+		if (savedInstanceState == null && esRecibido(intent) && !esPaqueteRecibido(intent) && Compartidos.vaABiblioteca(this)) {
 			startActivity(Intent(intent).setClass(this, BibliotecaActivity::class.java))
 			finish()
 			return
@@ -86,11 +86,19 @@ class CompartidosActivity : AppCompatActivity() {
 
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)
-		if (esRecibido(intent) && Compartidos.vaABiblioteca(this)) {
+		if (esRecibido(intent) && !esPaqueteRecibido(intent) && Compartidos.vaABiblioteca(this)) {
 			startActivity(Intent(intent).setClass(this, BibliotecaActivity::class.java))
 			return
 		}
 		atender(intent)
+	}
+
+	/** ¿Llega un paquete .vupaq? (por el tipo o el nombre; uno renombrado lo reconoce la Biblioteca al añadirlo). */
+	private fun esPaqueteRecibido(i: Intent): Boolean {
+		@Suppress("DEPRECATION")
+		val uri = i.data ?: i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) ?: return false
+		val nombre = runCatching { com.xebolax.lector.formatos.Fuente.nombreDe(this, uri) }.getOrNull()
+		return com.xebolax.lector.paquete.Paquete.pareceNombre(nombre, i.type)
 	}
 
 	/** Lo que llega de otra app (el texto seleccionado, «Leer con Lector Universal», se queda siempre aquí). */
@@ -182,6 +190,11 @@ class CompartidosActivity : AppCompatActivity() {
 
 	private fun recibirArchivo(uri: Uri) {
 		lifecycleScope.launch {
+			// Un paquete .vupaq (por su contenido, aunque se llame .zip) va a su importador, no a Compartidos
+			if (withContext(kotlinx.coroutines.Dispatchers.IO) { com.xebolax.lector.paquete.Paquete.esPaquete(this@CompartidosActivity, uri) }) {
+				com.xebolax.lector.paquete.PaqueteActivity.importar(this@CompartidosActivity, uri)
+				return@launch
+			}
 			try {
 				val (id, nuevo) = conEspera(getString(R.string.compartidos), getString(R.string.comp_guardando)) { Compartidos.guardarArchivo(this@CompartidosActivity, uri) }
 				if (nuevo) TareasInicio.completar(this@CompartidosActivity, listOf(id))

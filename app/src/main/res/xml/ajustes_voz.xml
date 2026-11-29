@@ -92,6 +92,11 @@
 		android:title="@string/aj_leer_paginas"
 		android:defaultValue="false" />
 	<SwitchPreferenceCompat
+		android:key="leer_descripciones"
+		android:title="@string/aj_leer_descripciones"
+		android:summary="@string/aj_leer_descripciones_desc"
+		android:defaultValue="true" />
+	<SwitchPreferenceCompat
 		android:key="saltar_notas"
 		android:title="@string/aj_saltar_notas"
 		android:summary="@string/aj_saltar_notas_desc"

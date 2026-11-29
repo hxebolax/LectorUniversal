@@ -55,6 +55,8 @@ Las **estadísticas** (menú lateral) son de todas las secciones: tiempo leyendo
 - **Tipos**: Libros, Documentos, Audiolibros, Páginas web y los tipos propios que crees, cada uno en su pestaña arriba de la Biblioteca y con sus carpetas. Las pestañas se ven siempre enteras (las que no caben van a «Más») y se ordenan, ocultan o crean en Ajustes.
 - Escanear documentos con la cámara con guía de voz y, opcionalmente, buscar todos los libros del dispositivo estén donde estén.
 - Carpetas vigiladas, colecciones, series, estadísticas de lectura y sincronización con tu propio servidor (WebDAV).
+- **Paquetes .vupaq**, compatibles con el [Visor Universal para Windows](https://github.com/hxebolax/VisorUniversal): un solo archivo con el libro y todo lo hecho en él (por dónde vas, marcadores, notas, subrayados con etiquetas, descripciones de imágenes hechas con IA y pronunciación), para pasar un libro del ordenador al móvil y al revés sin perder nada. El formato está descrito en [docs/FORMATO_PAQUETE_VUPAQ.md](docs/FORMATO_PAQUETE_VUPAQ.md).
+- **Descripciones de imágenes guardadas** (hechas en el móvil o en Windows), que TalkBack y la voz leen al llegar a la imagen, y **describir todas las imágenes de un libro de una vez**, con aviso de coste (IA por internet con tu clave) o de tiempo (IA del móvil), porcentaje y Detener.
 
 #### Lectura
 
@@ -227,7 +229,8 @@ Código en Kotlin, en `app/src/main/java/com/xebolax/lector/`, con identificador
 | `rss/` | Sección Noticias (base de datos propia `rss.db`), artículo completo y sincronización. |
 | `radio/` | Sección Radio: cliente de radio-browser.info, base de datos `radio.db`, reproductor en directo, grabación, despertador y `Flujos` (qué hay en una dirección y buscar el sonido en la web de una emisora). |
 | `copias/` | Gestor de copias de seguridad (`CopiaSeguridad`) y su cifrado (`Cifrado`: PBKDF2 + AES-256-GCM por bloques). Las claves y contraseñas, aparte, en `datos/Secretos.kt`. |
-| `ia/`, `ocr/` | Inteligencia artificial y reconocimiento de texto. |
+| `ia/`, `ocr/` | Inteligencia artificial y reconocimiento de texto; descripciones de imágenes guardadas (`Descripciones`) y describir todas las de un libro (`ServicioDescribir`, `DescribirTodoActivity`). |
+| `paquete/` | Paquetes .vupaq del Visor Universal de Windows: anclas portables (`Anclas`, el mismo algoritmo que el Visor), importar y exportar (`Paquete`) y su pantalla (`PaqueteActivity`). |
 | `sincronizacion/`, `actualizaciones/` | Sincronización WebDAV y actualizaciones de la app (servidor propio, GitHub o una dirección personalizada). |
 | `ui/` | Portada (`PortadaActivity`), Biblioteca (`BibliotecaActivity`), secciones, orden y menú lateral (`Secciones.kt`), estadísticas, ajustes, acciones de TalkBack, foco y ayudantes comunes. |
 

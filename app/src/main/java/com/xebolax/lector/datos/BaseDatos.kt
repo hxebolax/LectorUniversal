@@ -59,8 +59,38 @@ data class Libro(
 /** Carpeta de la biblioteca. tipo: si se creó en la pestaña de un tipo, solo se ve en ella (y en Todo). */
 data class Carpeta(val id: Long, val nombre: String, val padre: Long?, val orden: Int, val tipo: String = "")
 
-/** Subrayado: un fragmento (de inicio a fin) de un párrafo, con su categoría. */
-data class Subrayado(val id: Long, val libro: Long, val bloque: Int, val inicio: Int, val fin: Int, val texto: String, val categoria: String, val creado: Long)
+/**
+ * Subrayado: un fragmento (de inicio a fin) de un párrafo, con su categoría.
+ * etiquetas: las demás etiquetas (vienen de un paquete .vupaq; la primera es la categoría).
+ * grupo: un pasaje resaltado que cruza párrafos se guarda en cada párrafo que toca, todos
+ * con el id del primero (0 = suelto); al exportar un paquete sale como uno solo.
+ */
+data class Subrayado(
+	val id: Long, val libro: Long, val bloque: Int, val inicio: Int, val fin: Int, val texto: String, val categoria: String, val creado: Long,
+	val nota: String = "", val etiquetas: List<String> = emptyList(), val grupo: Long = 0,
+) {
+	/** Todas sus etiquetas, la categoría primero. */
+	val todasLasEtiquetas: List<String> get() = (listOf(categoria) + etiquetas).filter { it.isNotBlank() }.distinct()
+}
+
+/** Descripción de una imagen del libro (hecha con IA aquí o en el Visor Universal de Windows). */
+data class DescripcionImagen(
+	val libro: Long,
+	/** Ruta de la imagen dentro del libro («OEBPS/Images/mapa.jpg»), como Documento.imagenes. */
+	val referencia: String,
+	val texto: String,
+	val prompt: String = "",
+	val modelo: String = "",
+	/** «AAAA-MM-DD HH:MM» (se comparan como texto para quedarse con la más reciente). */
+	val fecha: String = "",
+	val sha256: String = "",
+	val datos: String = "",
+	val datosTitulo: String = "",
+	val datosUnidades: String = "",
+	val datosNota: String = "",
+	val datosFiabilidad: String = "",
+	val datosPorQue: String = "",
+)
 
 /** Colección: un libro puede estar en varias (a diferencia de las carpetas). */
 data class Coleccion(val id: Long, val nombre: String, val libros: Int)
@@ -74,6 +104,8 @@ data class Marcador(
 	val creado: Long,
 	/** Etiqueta del sitio (capítulo, página o tiempo). */
 	val lugar: String,
+	/** Etiquetas (vienen de un paquete .vupaq y vuelven a salir al exportarlo). */
+	val etiquetas: List<String> = emptyList(),
 )
 
 data class Pronunciacion(
@@ -106,7 +138,7 @@ enum class Orden(val sql: String) {
 class BaseDatos private constructor(contexto: Context) : SQLiteOpenHelper(contexto, "biblioteca.db", null, VERSION) {
 
 	companion object {
-		private const val VERSION = 3
+		private const val VERSION = 4
 
 		@Volatile
 		private var instancia: BaseDatos? = null
@@ -194,6 +226,7 @@ class BaseDatos private constructor(contexto: Context) : SQLiteOpenHelper(contex
 		)
 		crearSeriesYColecciones(db)
 		crearTiposYCompartidos(db)
+		crearPaquetes(db)
 	}
 
 	private fun tieneColumna(db: SQLiteDatabase, tabla: String, columna: String): Boolean =
@@ -235,6 +268,39 @@ class BaseDatos private constructor(contexto: Context) : SQLiteOpenHelper(contex
 		if (!tieneColumna(db, "carpetas", "tipo")) db.execSQL("ALTER TABLE carpetas ADD COLUMN tipo TEXT NOT NULL DEFAULT ''")
 	}
 
+	/**
+	 * Versión 4: paquetes .vupaq (los del Visor Universal de Windows). Descripciones
+	 * de imágenes guardadas, huella de cada libro para reconocerlo, notas, etiquetas
+	 * y grupo en los subrayados, etiquetas en los marcadores y las correcciones de
+	 * estructura del Visor, que se guardan tal cual para devolverlas al exportar.
+	 */
+	private fun crearPaquetes(db: SQLiteDatabase) {
+		db.execSQL(
+			"""CREATE TABLE IF NOT EXISTS descripciones_imagen (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				libro INTEGER NOT NULL REFERENCES libros(id) ON DELETE CASCADE,
+				referencia TEXT NOT NULL,
+				sha256 TEXT,
+				texto TEXT NOT NULL DEFAULT '',
+				prompt TEXT NOT NULL DEFAULT '',
+				modelo TEXT NOT NULL DEFAULT '',
+				fecha TEXT NOT NULL DEFAULT '',
+				datos TEXT NOT NULL DEFAULT '',
+				datos_titulo TEXT NOT NULL DEFAULT '',
+				datos_unidades TEXT NOT NULL DEFAULT '',
+				datos_nota TEXT NOT NULL DEFAULT '',
+				datos_fiabilidad TEXT NOT NULL DEFAULT '',
+				datos_por_que TEXT NOT NULL DEFAULT '')"""
+		)
+		db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS descripciones_libro_referencia ON descripciones_imagen(libro, referencia)")
+		if (!tieneColumna(db, "libros", "sha256")) db.execSQL("ALTER TABLE libros ADD COLUMN sha256 TEXT NOT NULL DEFAULT ''")
+		if (!tieneColumna(db, "libros", "correcciones")) db.execSQL("ALTER TABLE libros ADD COLUMN correcciones TEXT NOT NULL DEFAULT ''")
+		if (!tieneColumna(db, "subrayados", "nota")) db.execSQL("ALTER TABLE subrayados ADD COLUMN nota TEXT NOT NULL DEFAULT ''")
+		if (!tieneColumna(db, "subrayados", "etiquetas")) db.execSQL("ALTER TABLE subrayados ADD COLUMN etiquetas TEXT NOT NULL DEFAULT ''")
+		if (!tieneColumna(db, "subrayados", "grupo")) db.execSQL("ALTER TABLE subrayados ADD COLUMN grupo INTEGER NOT NULL DEFAULT 0")
+		if (!tieneColumna(db, "marcadores", "etiquetas")) db.execSQL("ALTER TABLE marcadores ADD COLUMN etiquetas TEXT NOT NULL DEFAULT ''")
+	}
+
 	/** Si se instala una versión anterior de la app, la base de datos (más nueva) se deja como está, sin cerrar la app. */
 	override fun onDowngrade(db: SQLiteDatabase, antes: Int, ahora: Int) = Unit
 
@@ -242,6 +308,7 @@ class BaseDatos private constructor(contexto: Context) : SQLiteOpenHelper(contex
 		// Una migración por versión
 		if (anterior < 2) crearSeriesYColecciones(db)
 		if (anterior < 3) crearTiposYCompartidos(db)
+		if (anterior < 4) crearPaquetes(db)
 	}
 
 	// --- Libros ------------------------------------------------------------------
@@ -401,10 +468,20 @@ class BaseDatos private constructor(contexto: Context) : SQLiteOpenHelper(contex
 	// --- Subrayados -------------------------------------------------------------------
 
 	fun subrayados(libro: Long): List<Subrayado> = readableDatabase.rawQuery(
-		"SELECT id, libro, bloque, inicio, fin, texto, categoria, creado FROM subrayados WHERE libro = ? ORDER BY bloque, inicio", arrayOf(libro.toString()),
-	).use { c -> generateSequence { if (c.moveToNext()) Subrayado(c.getLong(0), c.getLong(1), c.getInt(2), c.getInt(3), c.getInt(4), c.getString(5), c.getString(6), c.getLong(7)) else null }.toList() }
+		"SELECT id, libro, bloque, inicio, fin, texto, categoria, creado, nota, etiquetas, grupo FROM subrayados WHERE libro = ? ORDER BY bloque, inicio", arrayOf(libro.toString()),
+	).use { c ->
+		generateSequence {
+			if (c.moveToNext()) Subrayado(
+				c.getLong(0), c.getLong(1), c.getInt(2), c.getInt(3), c.getInt(4), c.getString(5), c.getString(6), c.getLong(7),
+				c.getString(8).orEmpty(), leerEtiquetas(c.getString(9)), c.getLong(10),
+			) else null
+		}.toList()
+	}
 
-	fun anadirSubrayado(libro: Long, bloque: Int, inicio: Int, fin: Int, texto: String, categoria: String): Long {
+	fun anadirSubrayado(
+		libro: Long, bloque: Int, inicio: Int, fin: Int, texto: String, categoria: String,
+		nota: String = "", etiquetas: List<String> = emptyList(), grupo: Long = 0, avisando: Boolean = true,
+	): Long {
 		val id = writableDatabase.insert("subrayados", null, ContentValues().apply {
 			put("libro", libro)
 			put("bloque", bloque)
@@ -413,20 +490,129 @@ class BaseDatos private constructor(contexto: Context) : SQLiteOpenHelper(contex
 			put("texto", texto)
 			put("categoria", categoria)
 			put("creado", System.currentTimeMillis())
+			put("nota", nota)
+			put("etiquetas", escribirEtiquetas(etiquetas))
+			put("grupo", grupo)
 		})
-		avisar()
+		if (avisando) avisar()
 		return id
 	}
 
+	/** El grupo de un subrayado (0 si va suelto). */
+	private fun grupoDe(id: Long): Long =
+		readableDatabase.rawQuery("SELECT grupo FROM subrayados WHERE id = ?", arrayOf(id.toString())).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+
+	/** Pone el grupo a un trozo ya guardado (el primero de un resaltado que cruza párrafos). */
+	fun ponerGrupoSubrayado(id: Long, grupo: Long) {
+		writableDatabase.update("subrayados", ContentValues().apply { put("grupo", grupo) }, "id = ?", arrayOf(id.toString()))
+	}
+
+	/** Borra el subrayado y, si cruzaba párrafos, sus otros trozos. */
 	fun borrarSubrayado(id: Long) {
-		writableDatabase.delete("subrayados", "id = ?", arrayOf(id.toString()))
+		val grupo = grupoDe(id)
+		if (grupo > 0) writableDatabase.delete("subrayados", "grupo = ? OR id = ?", arrayOf(grupo.toString(), id.toString()))
+		else writableDatabase.delete("subrayados", "id = ?", arrayOf(id.toString()))
 		avisar()
 	}
 
 	fun categoriaSubrayado(id: Long, categoria: String) {
-		writableDatabase.update("subrayados", ContentValues().apply { put("categoria", categoria) }, "id = ?", arrayOf(id.toString()))
+		val grupo = grupoDe(id)
+		val v = ContentValues().apply { put("categoria", categoria) }
+		if (grupo > 0) writableDatabase.update("subrayados", v, "grupo = ? OR id = ?", arrayOf(grupo.toString(), id.toString()))
+		else writableDatabase.update("subrayados", v, "id = ?", arrayOf(id.toString()))
 		avisar()
 	}
+
+	private fun leerEtiquetas(texto: String?): List<String> =
+		if (texto.isNullOrBlank()) emptyList()
+		else runCatching { JSONArray(texto).let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } } }.getOrDefault(emptyList())
+
+	private fun escribirEtiquetas(lista: List<String>): String =
+		lista.filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let { JSONArray(it).toString() }.orEmpty()
+
+	// --- Descripciones de imágenes y paquetes -------------------------------------------
+
+	private fun Cursor.descripcion() = DescripcionImagen(
+		libro = getLong(getColumnIndexOrThrow("libro")),
+		referencia = getString(getColumnIndexOrThrow("referencia")),
+		texto = getString(getColumnIndexOrThrow("texto")),
+		prompt = getString(getColumnIndexOrThrow("prompt")),
+		modelo = getString(getColumnIndexOrThrow("modelo")),
+		fecha = getString(getColumnIndexOrThrow("fecha")),
+		sha256 = getColumnIndexOrThrow("sha256").let { if (isNull(it)) "" else getString(it) },
+		datos = getString(getColumnIndexOrThrow("datos")),
+		datosTitulo = getString(getColumnIndexOrThrow("datos_titulo")),
+		datosUnidades = getString(getColumnIndexOrThrow("datos_unidades")),
+		datosNota = getString(getColumnIndexOrThrow("datos_nota")),
+		datosFiabilidad = getString(getColumnIndexOrThrow("datos_fiabilidad")),
+		datosPorQue = getString(getColumnIndexOrThrow("datos_por_que")),
+	)
+
+	/** Las descripciones guardadas de las imágenes de un libro (por referencia). */
+	fun descripciones(libro: Long): Map<String, DescripcionImagen> =
+		readableDatabase.query("descripciones_imagen", null, "libro = ?", arrayOf(libro.toString()), null, null, "referencia")
+			.use { c -> generateSequence { if (c.moveToNext()) c.descripcion() else null }.toList() }.associateBy { it.referencia }
+
+	fun descripcion(libro: Long, referencia: String): DescripcionImagen? =
+		readableDatabase.query("descripciones_imagen", null, "libro = ? AND referencia = ?", arrayOf(libro.toString(), referencia), null, null, null)
+			.use { c -> if (c.moveToFirst()) c.descripcion() else null }
+
+	/** Guarda (o sustituye) la descripción de una imagen. */
+	fun guardarDescripcion(d: DescripcionImagen, avisando: Boolean = true) {
+		writableDatabase.insertWithOnConflict("descripciones_imagen", null, ContentValues().apply {
+			put("libro", d.libro)
+			put("referencia", d.referencia)
+			if (d.sha256.isNotBlank()) put("sha256", d.sha256) else putNull("sha256")
+			put("texto", d.texto)
+			put("prompt", d.prompt)
+			put("modelo", d.modelo)
+			put("fecha", d.fecha)
+			put("datos", d.datos)
+			put("datos_titulo", d.datosTitulo)
+			put("datos_unidades", d.datosUnidades)
+			put("datos_nota", d.datosNota)
+			put("datos_fiabilidad", d.datosFiabilidad)
+			put("datos_por_que", d.datosPorQue)
+		}, SQLiteDatabase.CONFLICT_REPLACE)
+		if (avisando) avisar()
+	}
+
+	fun borrarDescripcion(libro: Long, referencia: String) {
+		writableDatabase.delete("descripciones_imagen", "libro = ? AND referencia = ?", arrayOf(libro.toString(), referencia))
+		avisar()
+	}
+
+	/** Huella SHA-256 del archivo de un libro (vacía si aún no se ha calculado). */
+	fun huella(libro: Long): String =
+		readableDatabase.rawQuery("SELECT sha256 FROM libros WHERE id = ?", arrayOf(libro.toString())).use { c -> if (c.moveToFirst()) c.getString(0).orEmpty() else "" }
+
+	fun guardarHuella(libro: Long, sha256: String) = actualizar(libro, ContentValues().apply { put("sha256", sha256) }, avisando = false)
+
+	/** El libro (también de Compartidos) con esa huella, y si no hay, los que aún no la tienen calculada y miden eso. */
+	fun candidatosPorHuella(sha256: String, tamano: Long): Pair<Libro?, List<Libro>> {
+		val exacto = if (sha256.isBlank()) null else libros("sha256 = ?", arrayOf(sha256), "id", compartidos = null).firstOrNull()
+		val porTamano = if (exacto != null || tamano <= 0) emptyList()
+		else libros("sha256 = '' AND tamano = ?", arrayOf(tamano.toString()), "id", compartidos = null)
+		return exacto to porTamano
+	}
+
+	/** Libros con ese nombre de archivo (para un paquete sin documento cuya huella no coincide con ninguno). */
+	fun porNombre(nombre: String): List<Libro> = libros("nombre = ?", arrayOf(nombre), "id", compartidos = null)
+
+	/** El «correcciones.json» del Visor que llegó con un paquete (se devuelve tal cual al exportar). */
+	fun correcciones(libro: Long): String =
+		readableDatabase.rawQuery("SELECT correcciones FROM libros WHERE id = ?", arrayOf(libro.toString())).use { c -> if (c.moveToFirst()) c.getString(0).orEmpty() else "" }
+
+	fun guardarCorrecciones(libro: Long, json: String) = actualizar(libro, ContentValues().apply { put("correcciones", json) }, avisando = false)
+
+	/** Tiempo leído que trae un paquete: solo si el libro no tenía ninguno. */
+	fun ponerSegundosSiNoHay(libro: Long, segundos: Long) {
+		if (segundos <= 0) return
+		writableDatabase.execSQL("UPDATE libros SET segundos = ? WHERE id = ? AND segundos = 0", arrayOf<Any>(segundos, libro))
+	}
+
+	/** Avisa a las pantallas tras un lote de cambios hechos sin avisar (importar un paquete). */
+	fun avisarCambios() = avisar()
 
 	// --- Series, autores y colecciones ----------------------------------------------
 
@@ -734,6 +920,7 @@ class BaseDatos private constructor(contexto: Context) : SQLiteOpenHelper(contex
 		nota = getString(getColumnIndexOrThrow("nota")),
 		creado = getLong(getColumnIndexOrThrow("creado")),
 		lugar = getString(getColumnIndexOrThrow("lugar")),
+		etiquetas = getColumnIndex("etiquetas").let { if (it < 0) emptyList() else leerEtiquetas(getString(it)) },
 	)
 
 	fun marcadores(libro: Long): List<Marcador> =
@@ -745,7 +932,7 @@ class BaseDatos private constructor(contexto: Context) : SQLiteOpenHelper(contex
 		readableDatabase.query("marcadores", null, null, null, null, null, "creado DESC")
 			.use { c -> generateSequence { if (c.moveToNext()) c.marcador() else null }.toList() }
 
-	fun anadirMarcador(libro: Long, posicion: Posicion, extracto: String, nota: String, lugar: String): Long {
+	fun anadirMarcador(libro: Long, posicion: Posicion, extracto: String, nota: String, lugar: String, etiquetas: List<String> = emptyList(), avisando: Boolean = true): Long {
 		val id = writableDatabase.insert("marcadores", null, ContentValues().apply {
 			put("libro", libro)
 			put("posicion", posicion.toString())
@@ -753,8 +940,9 @@ class BaseDatos private constructor(contexto: Context) : SQLiteOpenHelper(contex
 			put("nota", nota)
 			put("lugar", lugar)
 			put("creado", System.currentTimeMillis())
+			put("etiquetas", escribirEtiquetas(etiquetas))
 		})
-		avisar()
+		if (avisando) avisar()
 		return id
 	}
 
@@ -889,7 +1077,7 @@ class BaseDatos private constructor(contexto: Context) : SQLiteOpenHelper(contex
 	}
 
 	/** Las tablas de la copia, en el orden en que se restauran (primero aquello de lo que dependen las demás). */
-	private val TABLAS_COPIA = listOf("carpetas", "libros", "colecciones", "libro_coleccion", "subrayados", "marcadores", "estadisticas", "pronunciacion")
+	private val TABLAS_COPIA = listOf("carpetas", "libros", "colecciones", "libro_coleccion", "subrayados", "marcadores", "estadisticas", "pronunciacion", "descripciones_imagen")
 
 	/** Restaura una copia (sustituye la biblioteca actual). Una copia antigua sin subrayados ni colecciones los deja vacíos. */
 	fun importar(copia: JSONObject) {

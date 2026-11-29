@@ -56,6 +56,10 @@ class BibliotecaActivity : AppCompatActivity() {
 		if (uris.isNotEmpty()) anadirArchivos(uris)
 	}
 
+	private val elegirPaquete = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+		uri?.let { com.xebolax.lector.paquete.PaqueteActivity.importar(this, it) }
+	}
+
 	private val elegirCarpeta = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
 		uri?.let { preguntarCarpeta(it) }
 	}
@@ -174,8 +178,13 @@ class BibliotecaActivity : AppCompatActivity() {
 
 	// --- Añadir libros --------------------------------------------------------------
 
-	private fun anadirArchivos(uris: List<Uri>) {
+	private fun anadirArchivos(elegidos: List<Uri>) {
 		lifecycleScope.launch {
+			// Un paquete .vupaq (un libro con todo lo hecho en él) va a su importador
+			val paquetes = withContext(Dispatchers.IO) { elegidos.filter { com.xebolax.lector.paquete.Paquete.esPaquete(this@BibliotecaActivity, it) } }
+			paquetes.firstOrNull()?.let { com.xebolax.lector.paquete.PaqueteActivity.importar(this@BibliotecaActivity, it) }
+			val uris = elegidos - paquetes.toSet()
+			if (uris.isEmpty()) return@launch
 			val r = try {
 				conEspera(getString(R.string.anadir_libros), getString(R.string.anadiendo_libros)) { Importador.anadirArchivos(this@BibliotecaActivity, uris, carpetaDestino()) }
 			} catch (e: kotlinx.coroutines.CancellationException) {
@@ -470,6 +479,8 @@ class BibliotecaActivity : AppCompatActivity() {
 			R.id.menu_anadir -> elegir(getString(R.string.anadir_libros), listOf(
 				getString(R.string.anadir_archivos) to { elegirArchivos.launch(Formato.TIPOS_MIME) },
 				getString(R.string.anadir_carpeta) to { elegirCarpeta.launch(null) },
+				// Un libro con todo lo hecho en él, del Visor Universal de Windows o de otro móvil
+				getString(R.string.paq_importar_menu) to { elegirPaquete.launch(arrayOf("*/*")) },
 				// Opcional: todos los libros del móvil, estén donde estén (pide el permiso al usarlo)
 				getString(R.string.disp_buscar_menu) to { startActivity(Intent(this, LibrosDispositivoActivity::class.java)) },
 				getString(R.string.escanear_documento) to { elegirEscaner() },

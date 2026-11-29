@@ -647,6 +647,7 @@ object LectorVoz {
 	/** Cambió la voz, el tono o la pronunciación en Ajustes: se aplica desde la frase actual. */
 	fun ajustesCambiados() {
 		aplicarAjustes()
+		recargarDescripciones(libro)
 		rehacer = true
 		if (leyendo) hablar()
 	}
@@ -729,6 +730,8 @@ object LectorVoz {
 			libro = idLibro
 			titulo = tituloLibro
 			esNoticia = noticia
+			descripciones = emptyMap()
+			recargarDescripciones(idLibro)
 			leerAjustesLibro()
 			rehacer = true
 			irA(desde, caracter)
@@ -1053,12 +1056,34 @@ object LectorVoz {
 
 	// --- Generación y reproducción de las frases -------------------------------------
 
+	/** Bloque → descripción guardada de su imagen («Descripción de la imagen: …»), que la voz lee tras el texto del bloque. */
+	private var descripciones: Map<Int, String> = emptyMap()
+
+	/** El texto que se lee de un bloque: el suyo y, si es una imagen ya descrita (y se leen en Ajustes), su descripción. */
+	private fun textoBloque(b: Int): String {
+		val bl = documento?.bloques?.getOrNull(b) ?: return ""
+		val d = descripciones[b] ?: return bl.texto
+		return bl.texto + "\n" + d
+	}
+
+	/** Vuelve a leer las descripciones guardadas del libro que se lee (tras describir una imagen o todas). */
+	fun recargarDescripciones(idLibro: Long) {
+		val doc = documento ?: return
+		if (libro != idLibro || idLibro <= 0) return
+		com.xebolax.lector.LectorApp.ambito.launch(kotlinx.coroutines.Dispatchers.IO) {
+			val mapa = if (com.xebolax.lector.ia.Descripciones.seLeen(app))
+				com.xebolax.lector.ia.Descripciones.porBloque(app, idLibro, doc).mapValues { com.xebolax.lector.ia.Descripciones.textoAnadido(app, it.value) }
+			else emptyMap()
+			principal.post { if (documento === doc) descripciones = mapa }
+		}
+	}
+
 	private fun frasesDe(b: Int): List<IntRange> {
 		val doc = documento ?: return emptyList()
 		val bloqueDoc = doc.bloques.getOrNull(b) ?: return emptyList()
 		if (bloqueDoc.tipo == TipoBloque.SEPARADOR) return emptyList()
 		if (bloqueDoc.tipo == TipoBloque.NOTA && Preferencias(app).saltarNotas) return emptyList()
-		val frases = Segmentador.frases(bloqueDoc.texto)
+		val frases = Segmentador.frases(textoBloque(b))
 		if (!nube) return frases
 		// ElevenLabs: el párrafo entero (o trozos de frases completas) en cada petición: menos peticiones y mejor entonación
 		val trozos = mutableListOf<IntRange>()
@@ -1160,8 +1185,9 @@ object LectorVoz {
 				nuevoBloque = true
 			}
 			val bloqueDoc = doc.bloques[b]
+			val textoB = textoBloque(b)
 			val rango = lista[f]
-			val texto = textoParaDecir(app, p, doc, b, bloqueDoc.texto.substring(rango.first, rango.last + 1), f == 0, pronunciador)
+			val texto = textoParaDecir(app, p, doc, b, textoB.substring(rango.first, (rango.last + 1).coerceAtMost(textoB.length)), f == 0, pronunciador)
 			if (texto.isBlank()) {
 				ultimaPedida = b to f
 				if (++vacias > 200) break
@@ -1175,8 +1201,8 @@ object LectorVoz {
 			if (nube && texto.isNotBlank()) {
 				val gen = generacion
 				val id = segmento.id
-				val anterior = lista.getOrNull(f - 1)?.let { bloqueDoc.texto.substring(it.first, it.last + 1) }.orEmpty()
-				val siguiente = lista.getOrNull(f + 1)?.let { bloqueDoc.texto.substring(it.first, it.last + 1) }.orEmpty()
+				val anterior = lista.getOrNull(f - 1)?.let { textoB.substring(it.first, (it.last + 1).coerceAtMost(textoB.length)) }.orEmpty()
+				val siguiente = lista.getOrNull(f + 1)?.let { textoB.substring(it.first, (it.last + 1).coerceAtMost(textoB.length)) }.orEmpty()
 				val dicho = texto
 				ElevenLabs.sintetizar(app, texto, perfil.vozEfectiva(p), idioma ?: doc.idioma, anterior, siguiente, segmento.archivo,
 					{ gen == generacion && !nubeFallida }) { e -> principal.post { if (e == null) generada(id, true) else falloNube(id, e, dicho) } }

@@ -9,6 +9,11 @@
 		android:entryValues="@array/ia_proveedor_valores"
 		android:defaultValue="auto"
 		app:useSimpleSummaryProvider="true" />
+	<SwitchPreferenceCompat
+		android:key="ofrecer_describir_todo"
+		android:title="@string/aj_ofrecer_describir"
+		android:summary="@string/aj_ofrecer_describir_desc"
+		android:defaultValue="true" />
 	<Preference
 		android:key="ia_modelo_local"
 		android:title="@string/aj_ia_modelo_local" />

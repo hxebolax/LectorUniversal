@@ -787,7 +787,7 @@ class AjustesFragment : PreferenceFragmentCompat() {
 			}
 			true
 		}
-		for (clave in listOf("velocidad_voz", "tono_voz", "pausa_parrafos", "pausa_frases", "saltar_notas", "saltar_urls", "saltar_parentesis", "saltar_corchetes", "leer_paginas", "destacar_encabezados", "pronunciacion_activa")) {
+		for (clave in listOf("velocidad_voz", "tono_voz", "pausa_parrafos", "pausa_frases", "saltar_notas", "leer_descripciones", "saltar_urls", "saltar_parentesis", "saltar_corchetes", "leer_paginas", "destacar_encabezados", "pronunciacion_activa")) {
 			findPreference<Preference>(clave)?.setOnPreferenceChangeListener { _, _ ->
 				view?.post { LectorVoz.ajustesCambiados() }
 				true
@@ -873,7 +873,7 @@ class AjustesFragment : PreferenceFragmentCompat() {
 			true
 		}
 		// Cambiar cómo se convierten los documentos: se olvida el que está en memoria
-		for (clave in listOf("tablas_encabezados", "leer_imagenes", "dividir_parrafos", "pdf_unir_lineas", "txt_linea_parrafo", "braille_texto", "epub_con_audio")) {
+		for (clave in listOf("tablas_encabezados", "leer_imagenes", "dividir_parrafos", "pdf_unir_lineas", "reconocer_capitulos", "txt_linea_parrafo", "braille_texto", "epub_con_audio")) {
 			findPreference<Preference>(clave)?.setOnPreferenceChangeListener { _, _ ->
 				Abiertos.olvidar()
 				true

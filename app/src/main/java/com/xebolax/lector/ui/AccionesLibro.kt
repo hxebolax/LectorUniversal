@@ -178,6 +178,7 @@ object AccionesLibro {
 		}
 		lista += a.getString(R.string.editar_titulo) to { editar(a, l) }
 		lista += a.getString(R.string.compartir_archivo) to { compartir(a, l) }
+		lista += a.getString(R.string.paq_exportar_menu) to { com.xebolax.lector.paquete.PaqueteActivity.exportar(a, l.id) }
 		lista += a.getString(R.string.quitar_de_biblioteca) to {
 			a.confirmar(a.getString(R.string.confirmar_quitar, l.tituloVisible), a.getString(R.string.quitar)) {
 				pararSiSeUsa(listOf(l.id))
