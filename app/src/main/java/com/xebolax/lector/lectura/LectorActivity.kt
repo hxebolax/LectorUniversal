@@ -1215,17 +1215,20 @@ class LectorActivity : AppCompatActivity(), AdaptadorBloques.Oyente {
 		val l = libro ?: return
 		if (l.id <= 0 || d.imagenes.isEmpty() || !p.ofrecerDescribirTodo || d.avisos.isNotEmpty()) return
 		if (com.xebolax.lector.ia.ServicioDescribir.trabajando()) return
-		val ajustes = runCatching { org.json.JSONObject(db.libro(l.id)?.ajustes ?: l.ajustes) }.getOrDefault(org.json.JSONObject())
-		if (ajustes.optBoolean("oferta_describir")) return
 		lifecycleScope.launch {
+			fun ajustes() = runCatching { org.json.JSONObject(db.libro(l.id)?.ajustes ?: "") }.getOrDefault(org.json.JSONObject())
+			if (withContext(Dispatchers.IO) { ajustes().optBoolean("oferta_describir") }) return@launch
 			val proveedor = com.xebolax.lector.ia.AsistenteIA.elegir(this@LectorActivity) ?: return@launch
 			val faltan = withContext(Dispatchers.IO) {
-				val ya = db.descripciones(l.id).keys
-				com.xebolax.lector.ia.Descripciones.imagenesDelLibro(d).count { (ref, bloque) -> ref !in ya && !com.xebolax.lector.ia.Descripciones.tieneTextoPropio(d, bloque) }
+				val ya = com.xebolax.lector.ia.Descripciones.yaDescritas(this@LectorActivity, l.id)
+				com.xebolax.lector.ia.Descripciones.imagenesDelLibro(d).count { (ref, bloque) ->
+					!com.xebolax.lector.ia.Descripciones.descrita(ya, ref) && !com.xebolax.lector.ia.Descripciones.tieneTextoPropio(d, bloque)
+				}
 			}
 			// Unas pocas no merecen la pregunta (se describen una a una al llegar)
 			if (faltan < 3 || doc !== d || isFinishing) return@launch
-			withContext(Dispatchers.IO) { db.guardarAjustesLibro(l.id, ajustes.put("oferta_describir", true)) }
+			// Se lee y se escribe a la vez: no se pisa otro ajuste del libro guardado entretanto
+			withContext(Dispatchers.IO) { db.guardarAjustesLibro(l.id, ajustes().put("oferta_describir", true)) }
 			val nombre = com.xebolax.lector.ia.AsistenteIA.nombre(this@LectorActivity, proveedor)
 			val enLinea = com.xebolax.lector.ia.Descripciones.esEnLinea(this@LectorActivity)
 			MaterialAlertDialogBuilder(this@LectorActivity)

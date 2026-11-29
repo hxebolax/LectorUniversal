@@ -204,11 +204,6 @@ class AdaptadorBloques(
 		if (b.tipo == TipoBloque.ELEMENTO_LISTA && texto.isNotEmpty() && !texto[0].isDigit()) {
 			texto.setSpan(BulletSpan(dp(contexto, 8), a.texto), 0, texto.length, Spanned.SPAN_INCLUSIVE_EXCLUSIVE)
 		}
-		resaltado?.takeIf { it.bloque == posicion }?.let { r ->
-			val ini = r.inicio.coerceIn(0, texto.length)
-			val fin = r.fin.coerceIn(ini, texto.length)
-			if (fin > ini) texto.setSpan(SpanResaltado(a.resaltado), ini, fin, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-		}
 		for (rango in oyente.subrayados(posicion)) {
 			val ini = rango.first.coerceIn(0, texto.length)
 			val fin = (rango.last + 1).coerceIn(ini, texto.length)
@@ -216,7 +211,7 @@ class AdaptadorBloques(
 		}
 		v.setTextIsSelectable(false)
 		// La descripción guardada de la imagen va detrás del texto del libro (las posiciones del texto no cambian)
-		val conDescripcion = oyente.descripcion(posicion)?.let { d ->
+		val conDescripcion: Spannable = oyente.descripcion(posicion)?.let { d ->
 			android.text.SpannableStringBuilder(texto).apply {
 				append("\n")
 				val desde = length
@@ -224,6 +219,12 @@ class AdaptadorBloques(
 				setSpan(StyleSpan(Typeface.ITALIC), desde, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 			}
 		} ?: texto
+		// La frase que lee la voz (también dentro de la descripción)
+		resaltado?.takeIf { it.bloque == posicion }?.let { r ->
+			val ini = r.inicio.coerceIn(0, conDescripcion.length)
+			val fin = r.fin.coerceIn(ini, conDescripcion.length)
+			if (fin > ini) conDescripcion.setSpan(SpanResaltado(a.resaltado), ini, fin, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+		}
 		v.setText(conDescripcion, android.widget.TextView.BufferType.SPANNABLE)
 		v.movementMethod = if (b.enlaces.isNotEmpty() && !seleccionable) LinkMovementMethod.getInstance() else null
 		if (seleccionable) v.setTextIsSelectable(true)

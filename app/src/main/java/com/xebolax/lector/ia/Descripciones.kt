@@ -52,6 +52,13 @@ object Descripciones {
 	/** ¿La voz lee las descripciones guardadas al pasar por una imagen? */
 	fun seLeen(c: Context) = Preferencias(c).leerDescripciones
 
+	/** Las rutas (normalizadas) de las imágenes del libro que ya tienen descripción guardada. */
+	fun yaDescritas(c: Context, libro: Long): Set<String> =
+		BaseDatos.obtener(c).descripciones(libro).keys.map { Anclas.normalizarRuta(it) }.toSet()
+
+	/** ¿Está ya descrita? (comparando rutas normalizadas: las del Visor de Windows pueden venir escritas de otra forma) */
+	fun descrita(ya: Set<String>, referencia: String) = Anclas.normalizarRuta(referencia) in ya
+
 	/** Las imágenes distintas del libro, en orden de aparición: (ruta, primer bloque en que sale). */
 	fun imagenesDelLibro(doc: Documento): List<Pair<String, Int>> {
 		val vistas = LinkedHashMap<String, Int>()

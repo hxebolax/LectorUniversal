@@ -73,13 +73,28 @@ class PaqueteActivity : AppCompatActivity() {
 	private val elegirLibro = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
 		if (uri == null) avisar(getString(R.string.paq_sin_libro_elegido))
 		else lifecycleScope.launch {
-			val id = runCatching { Importador.anadirExterno(this@PaqueteActivity, uri) }.getOrNull()
-			if (id == null) mensaje(getString(R.string.paq_importar), getString(R.string.error_leer_archivo)) else hacerImportacion(id)
+			val id = try {
+				Importador.anadirExterno(this@PaqueteActivity, uri)
+			} catch (e: CancellationException) {
+				throw e
+			} catch (e: Exception) {
+				null
+			}
+			when {
+				id == null -> mensaje(getString(R.string.paq_importar), getString(R.string.error_leer_archivo))
+				// La pantalla se rehízo mientras se elegía (Android la cerró): se importa en cuanto vuelva a estar abierto el paquete
+				abierto == null -> libroPendiente = id
+				else -> hacerImportacion(id)
+			}
 		}
 	}
 
+	/** Libro elegido mientras el paquete se volvía a abrir (tras rehacerse la pantalla). */
+	private var libroPendiente: Long? = null
+
 	private val guardarComo = registerForActivityResult(ActivityResultContracts.CreateDocument(Paquete.MIME)) { uri ->
-		val origen = archivoExportado
+		val origen = archivoExportado?.takeIf { it.isFile }
+		if (uri != null && origen == null) mensaje(getString(R.string.paq_exportar), getString(R.string.paq_vuelve_a_exportar))
 		if (uri != null && origen != null) lifecycleScope.launch {
 			val ok = runCatching {
 				conEspera(getString(R.string.paq_exportar), getString(R.string.paq_guardando)) {
@@ -89,6 +104,8 @@ class PaqueteActivity : AppCompatActivity() {
 				}
 			}.onFailure { if (it is CancellationException) throw it }.isSuccess
 			if (ok) {
+				// Ya está guardado donde se eligió: la copia de la caché (con el libro entero) sobra
+				origen.delete()
 				Sonidos.sonar(this@PaqueteActivity, Sonidos.Tipo.LISTO)
 				mensaje(getString(R.string.paq_exportar), getString(R.string.paq_guardado)) { finish() }
 			} else mensaje(getString(R.string.paq_exportar), getString(R.string.error_exportar))
@@ -99,6 +116,9 @@ class PaqueteActivity : AppCompatActivity() {
 		super.onCreate(savedInstanceState)
 		b = ActivitySimpleBinding.inflate(layoutInflater)
 		setContentView(b.root)
+		archivoExportado = savedInstanceState?.getString("exportado")?.let { File(it) }
+		guardado = savedInstanceState
+		libroPendiente = savedInstanceState?.getLong("pendiente", -1L)?.takeIf { it > 0 }
 		val idLibro = intent.getLongExtra(EXTRA_LIBRO, -1)
 		if (idLibro > 0) {
 			configurarBarra(b.barra, getString(R.string.paq_exportar))
@@ -109,6 +129,18 @@ class PaqueteActivity : AppCompatActivity() {
 			prepararImportar(uri)
 		}
 	}
+
+	override fun onSaveInstanceState(estado: Bundle) {
+		super.onSaveInstanceState(estado)
+		archivoExportado?.let { estado.putString("exportado", it.path) }
+		// Lo elegido en las casillas (si Android cierra la pantalla mientras se elige el libro)
+		if (casillas.isNotEmpty()) estado.putStringArrayList("partes", ArrayList(elegidas().map { it.name }))
+		llevar?.let { estado.putBoolean("llevar", it.isChecked) }
+		libroPendiente?.let { estado.putLong("pendiente", it) }
+	}
+
+	/** Lo que había marcado antes de rehacerse la pantalla. */
+	private var guardado: Bundle? = null
 
 	override fun onDestroy() {
 		abierto?.let { a ->
@@ -181,8 +213,16 @@ class PaqueteActivity : AppCompatActivity() {
 				if (elegidas().isEmpty()) avisar(getString(R.string.paq_nada_elegido), mostrar = true) else hacerImportacion(null)
 			}
 			boton(getString(R.string.cancelar)) { finish() }
+			// Las casillas como estaban antes de rehacerse la pantalla
+			guardado?.getStringArrayList("partes")?.let { marcadas -> casillas.forEach { (p, c) -> c.isChecked = p.name in marcadas } }
+			guardado?.takeIf { it.containsKey("llevar") }?.let { g -> llevar?.isChecked = g.getBoolean("llevar") }
+			llevar?.isEnabled = casillas[Paquete.Parte.LECTURA]?.isChecked == true
 			// El foco empieza en el resumen
 			primero.post { primero.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null) }
+			libroPendiente?.let {
+				libroPendiente = null
+				hacerImportacion(it)
+			}
 		}
 	}
 
@@ -199,6 +239,7 @@ class PaqueteActivity : AppCompatActivity() {
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: Paquete.FaltaLibro) {
+				libroPendiente = null
 				MaterialAlertDialogBuilder(this@PaqueteActivity)
 					.setTitle(R.string.paq_importar)
 					.setMessage(getString(R.string.paq_falta_libro, e.nombre))
@@ -273,7 +314,6 @@ class PaqueteActivity : AppCompatActivity() {
 				return@launch
 			}
 			archivoExportado = archivo
-			avisar(getString(R.string.paq_creado_x, resumen.frase(this@PaqueteActivity)), mostrar = false)
 			if (compartir) {
 				val uri = FileProvider.getUriForFile(this@PaqueteActivity, "$packageName.archivos", archivo)
 				val i = Intent(Intent.ACTION_SEND).setType(Paquete.MIME)

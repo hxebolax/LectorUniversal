@@ -487,6 +487,20 @@ class AccesibilidadTest {
 	}
 
 	/** Solo la Biblioteca (para comprobar rápido los avisos del Accessibility Test Framework). */
+	/** Las pantallas nuevas de la 1.0.14: importar y exportar un paquete .vupaq y describir todas las imágenes. */
+	@Test
+	fun paquetesYDescripciones() {
+		val paquete = File(app.filesDir, "muestras_a11y/ejemplo_vencejo.vupaq").also { f ->
+			if (!f.exists()) instrumentacion.context.assets.open("muestras/ejemplo_vencejo.vupaq").use { e -> f.outputStream().use { e.copyTo(it) } }
+		}
+		abrir(intent(com.xebolax.lector.paquete.PaqueteActivity::class.java).setData(Uri.fromFile(paquete)), 6000)
+		revisar("Importar un paquete")
+		abrir(intent(com.xebolax.lector.paquete.PaqueteActivity::class.java).putExtra("libro", libro), 5000)
+		revisar("Exportar un paquete")
+		abrir(intent(com.xebolax.lector.ia.DescribirTodoActivity::class.java).putExtra(com.xebolax.lector.ia.DescribirTodoActivity.EXTRA_LIBRO, libro), 6000)
+		revisar("Describir todas las imágenes")
+	}
+
 	@Test
 	fun soloBiblioteca() {
 		abrir(intent(com.xebolax.lector.ui.BibliotecaActivity::class.java).setAction(Intent.ACTION_MAIN))

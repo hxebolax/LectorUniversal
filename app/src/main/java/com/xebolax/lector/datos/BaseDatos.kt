@@ -592,7 +592,8 @@ class BaseDatos private constructor(contexto: Context) : SQLiteOpenHelper(contex
 	fun candidatosPorHuella(sha256: String, tamano: Long): Pair<Libro?, List<Libro>> {
 		val exacto = if (sha256.isBlank()) null else libros("sha256 = ?", arrayOf(sha256), "id", compartidos = null).firstOrNull()
 		val porTamano = if (exacto != null || tamano <= 0) emptyList()
-		else libros("sha256 = '' AND tamano = ?", arrayOf(tamano.toString()), "id", compartidos = null)
+		// También los que no saben su tamaño (algunos proveedores no lo dicen): si no, el libro quedaría repetido
+		else libros("sha256 = '' AND (tamano = ? OR tamano <= 0) AND audio = 0 AND formato != 'CARPETA'", arrayOf(tamano.toString()), "id", compartidos = null)
 		return exacto to porTamano
 	}
 

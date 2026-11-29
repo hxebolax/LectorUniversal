@@ -168,8 +168,9 @@ object Paquete {
 	/** Copia el paquete a la caché (un content:// no siempre deja leerlo a saltos) y lee su manifiesto. */
 	suspend fun abrir(c: Context, uri: Uri): Abierto = withContext(Dispatchers.IO) {
 		val carpeta = File(c.cacheDir, "paquetes").apply { mkdirs() }
-		// Los que quedaran de otras veces
-		carpeta.listFiles()?.filter { it.name.startsWith("entrada_") }?.forEach { it.delete() }
+		// Los que quedaran de otras veces (de hace más de un día: uno más reciente puede estar abierto en otra pantalla)
+		val ayer = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+		carpeta.listFiles()?.filter { it.name.startsWith("entrada_") && it.lastModified() < ayer }?.forEach { it.delete() }
 		val local = File(carpeta, "entrada_${System.currentTimeMillis()}.vupaq")
 		try {
 			val flujo = c.contentResolver.openInputStream(uri) ?: throw ErrorPaquete(c.getString(R.string.paq_no_se_lee))
@@ -274,7 +275,8 @@ object Paquete {
 		// El libro convertido con nuestro propio lector: en él se buscan las anclas
 		avance(c.getString(R.string.paq_convirtiendo))
 		val contenido = try {
-			Abiertos.abrir(c, db.libro(libro.id) ?: libro, Abiertos.opciones(c))
+			val tarea = coroutineContext[kotlinx.coroutines.Job]
+			Abiertos.abrir(c, db.libro(libro.id) ?: libro, Abiertos.opciones(c), cancelado = { tarea?.isActive == false })
 		} catch (e: ExcepcionClave) {
 			throw ErrorPaquete(c.getString(R.string.paq_protegido))
 		} catch (e: kotlinx.coroutines.CancellationException) {
@@ -290,7 +292,7 @@ object Paquete {
 			val posicion = lectura.optJSONObject("posicion")
 			if (posicion != null && llevarPosicion && ref != null && documento != null && documento.bloques.isNotEmpty()) {
 				val e = Anclas.encontrar(ref, ancla(posicion), misma)
-				val (bloque, caracter) = ref.posicion(e.inicio)
+				val (bloque, caracter) = ref.posicionInicio(e.inicio)
 				db.guardarPosicion(libro.id, Posicion.texto(bloque, caracter), documento.porcentaje(bloque, caracter))
 				resumen.posicion = true
 			}
@@ -469,20 +471,39 @@ object Paquete {
 			val e = Anclas.encontrar(ref, a, misma)
 			val aproximada = e.como == Anclas.Como.PORCENTAJE || (e.como == Anclas.Como.CONTEXTO && tipo == "resaltado")
 			if (tipo == "resaltado") {
-				val (bIni, cIni) = ref.posicion(e.inicio)
-				var (bFin, cFin) = ref.posicion(e.fin)
+				val (bIni, cIni) = ref.posicionInicio(e.inicio)
+				var (bFin, cFin) = if (e.fin > e.inicio) ref.posicion(e.fin) else bIni to cIni
+				if (bFin < bIni || (bFin == bIni && cFin < cIni)) {
+					bFin = bIni
+					cFin = cIni
+				}
 				// Encontrado solo por el contexto o el porcentaje: tanto como el texto que se resaltó, sin salir del párrafo
 				if (bFin == bIni && cFin <= cIni) {
-					bFin = bIni
-					cFin = (cIni + a.exacto.length.coerceAtLeast(1)).coerceAtMost(doc.bloques[bIni].texto.length)
+					val textoB = doc.bloques[bIni].texto
+					cFin = (cIni + a.exacto.length.coerceAtLeast(1)).coerceAtMost(textoB.length)
+					// Sin partir un emoji
+					if (cFin in 1 until textoB.length && Character.isLowSurrogate(textoB[cFin])) cFin++
 				}
-				val trozos = (bIni..bFin).mapNotNull { b ->
+				var trozos = (bIni..bFin).mapNotNull { b ->
 					val largo = doc.bloques[b].texto.length
 					val ini = if (b == bIni) cIni else 0
 					val fin = if (b == bFin) cFin else largo
 					if (fin > ini) Triple(b, ini, fin) else null
 				}
-				if (trozos.isEmpty()) continue
+				// Nunca se descarta una anotación: como poco, el párrafo en el que cae
+				if (trozos.isEmpty()) {
+					val largo = doc.bloques[bIni].texto.length
+					trozos = if (largo > 0) listOf(Triple(bIni, 0, largo)) else emptyList()
+				}
+				if (trozos.isEmpty()) {
+					val posicion = Posicion.texto(bIni, 0)
+					if (marcadores.add(posicion.toString() to nota)) {
+						db.anadirMarcador(libro, posicion, j.optString("fragmento"), nota, a.seccionTitulo, etiquetas, avisando = false)
+						resumen.resaltados++
+						resumen.aproximadas++
+					}
+					continue
+				}
 				val primero = trozos.first()
 				if (!subrayados.add(listOf(primero.first, primero.second, primero.third) to nota)) continue
 				var grupo = 0L
@@ -496,7 +517,7 @@ object Paquete {
 				}
 				resumen.resaltados++
 			} else {
-				val (bloque, caracter) = ref.posicion(e.inicio)
+				val (bloque, caracter) = ref.posicionInicio(e.inicio)
 				val posicion = Posicion.texto(bloque, caracter)
 				if (!marcadores.add(posicion.toString() to nota)) continue
 				val extracto = j.optString("fragmento").ifBlank { doc.bloques[bloque].texto.substring(caracter.coerceAtMost(doc.bloques[bloque].texto.length)).take(200) }
@@ -514,7 +535,7 @@ object Paquete {
 		val propias = doc?.imagenes?.values?.distinct()?.associateBy { Anclas.normalizarRuta(it) }.orEmpty()
 		// Por si la ruta no coincide (libro reempaquetado): sus huellas, solo si hacen falta
 		val porHuella by lazy {
-			propias.values.mapNotNull { r ->
+			propias.values.filter { esDelLibro(it) }.mapNotNull { r ->
 				runCatching { ImagenLibro.leer(c, Uri.parse(libro.uri), libro.nombre, r) }.getOrNull()?.let { Anclas.sha256(it) to r }
 			}.toMap()
 		}
@@ -542,6 +563,9 @@ object Paquete {
 			resumen.descripciones++
 		}
 	}
+
+	/** ¿La imagen está dentro del archivo del libro? (las de la web no se descargan para calcular su huella) */
+	private fun esDelLibro(referencia: String) = !referencia.startsWith("http://") && !referencia.startsWith("https://") && !referencia.startsWith("data:")
 
 	/** Si la regla es una expresión que solo escapa un texto literal, ese texto (para comparar con las del paquete). */
 	private fun desescapar(patron: String): String? =
@@ -571,7 +595,8 @@ object Paquete {
 		val fuente = Fuente(c, Uri.parse(libro.uri), libro.nombre)
 		avance(c.getString(R.string.paq_convirtiendo))
 		val contenido = try {
-			Abiertos.abrir(c, libro, Abiertos.opciones(c))
+			val tarea = coroutineContext[kotlinx.coroutines.Job]
+			Abiertos.abrir(c, libro, Abiertos.opciones(c), cancelado = { tarea?.isActive == false })
 		} catch (e: kotlinx.coroutines.CancellationException) {
 			throw e
 		} catch (e: Exception) {
@@ -579,9 +604,11 @@ object Paquete {
 		}
 		val documento = (contenido as? Contenido.Texto)?.documento
 		val ref = documento?.let { Anclas.Texto(it) }
-		val carpeta = File(c.cacheDir, "paquetes").apply { mkdirs() }
-		carpeta.listFiles()?.filter { it.name.endsWith(EXTENSION) || it.name.endsWith(".parte") }?.forEach { it.delete() }
-		val destino = File(carpeta, nombreSeguro(libro.tituloVisible).take(80) + EXTENSION)
+		// Los exportados van aparte: limpiar los viejos no toca un paquete que se está importando
+		val carpeta = File(c.cacheDir, "paquetes/salida").apply { mkdirs() }
+		carpeta.listFiles()?.forEach { it.delete() }
+		val titulo = nombreSeguro(libro.tituloVisible).let { t -> if (t.codePointCount(0, t.length) > 80) t.substring(0, t.offsetByCodePoints(0, 80)) else t }
+		val destino = File(carpeta, titulo + EXTENSION)
 		val temporal = File(carpeta, destino.name + ".parte")
 
 		val docJson = JSONObject()
@@ -662,7 +689,8 @@ object Paquete {
 					lectura.put("progreso", Math.round(libro.progreso * 100.0) / 100.0)
 					lectura.put("historial", JSONArray())
 					lectura.put("indice_historial", 0)
-					lectura.put("lectura", JSONObject().put("segundos", libro.segundos.toDouble()).put("caracteres", 0))
+					// Sin «segundos_ritmo» el Visor tomaría todo como muestra de ritmo con 0 caracteres
+					lectura.put("lectura", JSONObject().put("segundos", libro.segundos.toDouble()).put("caracteres", 0).put("segundos_ritmo", 0))
 					lectura.put("actualizado", libro.abierto / 1000.0)
 					json(Parte.LECTURA, lectura)
 				}
@@ -708,7 +736,7 @@ object Paquete {
 							"datos_unidades" to d.datosUnidades, "datos_nota" to d.datosNota, "datos_fiabilidad" to d.datosFiabilidad, "datos_por_que" to d.datosPorQue,
 						).filter { it.second.isNotBlank() }.forEach { desc.put(it.first, it.second) }
 						o.put("descripcion", desc)
-						runCatching { ImagenLibro.leer(c, Uri.parse(libro.uri), libro.nombre, d.referencia) }.getOrNull()?.let { bytes ->
+						(if (esDelLibro(d.referencia)) runCatching { ImagenLibro.leer(c, Uri.parse(libro.uri), libro.nombre, d.referencia) }.getOrNull() else null)?.let { bytes ->
 							o.put("sha256", Anclas.sha256(bytes)).put("tamano", bytes.size)
 						} ?: d.sha256.takeIf { it.isNotBlank() }?.let { o.put("sha256", it) }
 						if (ref != null) primera[d.referencia]?.let { b -> o.put("ancla", anclaJson(Anclas.crear(ref, ref.desplazamiento(b, 0)))) }

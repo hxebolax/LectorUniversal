@@ -93,6 +93,12 @@ object Anclas {
 			return bajo to (d - inicios[bajo]).coerceIn(0, documento.bloques[bajo].texto.length)
 		}
 
+		/** Como posicion, pero un punto en el salto entre dos bloques es el principio del siguiente (para marcadores y comienzos). */
+		fun posicionInicio(desplazamiento: Int): Pair<Int, Int> {
+			val (b, c) = posicion(desplazamiento)
+			return if (c >= documento.bloques[b].texto.length && b + 1 < documento.bloques.size) (b + 1) to 0 else b to c
+		}
+
 		/** Tramo (inicio, fin) del capítulo con esa ruta, si el documento la tiene. */
 		fun tramoDe(ruta: String): Pair<Int, Int>? {
 			if (ruta.isBlank()) return null
@@ -108,7 +114,16 @@ object Anclas {
 		}
 
 		/** SHA-256 del texto: dice si otra copia de esta app ve exactamente el mismo texto. */
-		val huella: String by lazy { sha256(texto.toByteArray(Charsets.UTF_8)) }
+		val huella: String by lazy {
+			// Bloque a bloque: da lo mismo que el SHA-256 del texto unido, sin otra copia de 60 MB en memoria
+			val md = MessageDigest.getInstance("SHA-256")
+			val salto = byteArrayOf('\n'.code.toByte())
+			for ((i, b) in documento.bloques.withIndex()) {
+				if (i > 0) md.update(salto)
+				md.update(b.texto.toByteArray(Charsets.UTF_8))
+			}
+			md.digest().joinToString("") { "%02x".format(it) }
+		}
 	}
 
 	/** Rutas dentro del libro comparables: sin «./», sin «../», con «/», sin «/» inicial y con los %20 decodificados (§ 3.1). */
@@ -144,8 +159,8 @@ object Anclas {
 		val t = ref.texto
 		val ini = inicio.coerceIn(0, t.length)
 		val f = fin.coerceIn(ini, t.length)
-		val (bloque, caracter) = ref.posicion(ini)
-		val (bloqueFin, caracterFin) = ref.posicion(f)
+		val (bloque, caracter) = ref.posicionInicio(ini)
+		val (bloqueFin, caracterFin) = if (f == ini) bloque to caracter else ref.posicion(f)
 		val seccion = ref.documento.seccionDe(bloque)
 		val capitulo = ref.documento.capituloDe(bloque)?.titulo.orEmpty()
 		val exacto = t.substring(ini, f).let { if (it.codePointCount(0, it.length) > MAXIMO_EXACTO) desdeHasta(it, 0, MAXIMO_EXACTO) else it }
@@ -176,15 +191,20 @@ object Anclas {
 		val salida = ArrayList<Pair<Int, Int>>()
 		if (buscado.isEmpty()) return salida
 		val limite = hasta.coerceAtMost(texto.length)
-		var sitio = texto.indexOf(buscado, desde.coerceAtLeast(0))
-		while (sitio >= 0 && sitio + buscado.length <= limite && salida.size < tope) {
-			salida += sitio to sitio + buscado.length
-			sitio = texto.indexOf(buscado, sitio + 1)
+		val inicio = desde.coerceIn(0, limite)
+		// Literal y solo dentro del tramo (indexOf no tiene tope y recorrería el resto del libro)
+		val literal = java.util.regex.Pattern.compile(buscado, java.util.regex.Pattern.LITERAL).matcher(texto)
+		var sitio = inicio
+		while (sitio <= limite && salida.size < tope) {
+			literal.region(sitio, limite)
+			if (!literal.find()) break
+			salida += literal.start() to literal.end()
+			sitio = literal.start() + 1
 		}
 		if (salida.isNotEmpty()) return salida
 		val patron = flexible(buscado) ?: return salida
 		val m = patron.toPattern().matcher(texto)
-		m.region(desde.coerceIn(0, limite), limite)
+		m.region(inicio, limite)
 		while (m.find() && salida.size < tope) salida += m.start() to m.end()
 		return salida
 	}

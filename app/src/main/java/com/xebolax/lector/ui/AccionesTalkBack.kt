@@ -89,7 +89,7 @@ object AccionesTalkBack {
 			val valores = c.resources.getStringArray(R.array.acciones_valores)
 			listOf(
 				EntradaAccion("enlaces", listOf(R.string.abrir_enlace_x)),
-				EntradaAccion("describir", listOf(R.string.describir_imagen, R.string.describir_pagina_n)),
+				EntradaAccion("describir", listOf(R.string.describir_imagen, R.string.desc_ver_guardada, R.string.describir_pagina_n)),
 			) + PARRAFO_CLAVES.map { clave ->
 				EntradaAccion(clave, emptyList(), clave in PARRAFO_DEFECTO, nombres.getOrNull(valores.indexOf(clave)))
 			}
@@ -156,7 +156,7 @@ object AccionesTalkBack {
 		)
 		ZonaAcciones.GRABACION -> listOf(
 			e("escuchar", R.string.radio_escuchar), e("biblioteca", R.string.radio_guardar_biblioteca), e("compartir", R.string.compartir),
-			e("renombrar", R.string.renombrar), e("borrar", R.string.borrar),
+			e("renombrar", R.string.renombrar), e("borrar", R.string.borrar), o("copia", R.string.radio_guardar_copia),
 		)
 		ZonaAcciones.PROGRAMACION -> listOf(
 			e("activar", R.string.radio_activar, R.string.radio_desactivar), e("editar", R.string.radio_editar_programacion),

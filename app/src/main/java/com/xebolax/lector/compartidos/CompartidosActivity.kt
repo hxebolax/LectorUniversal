@@ -93,12 +93,12 @@ class CompartidosActivity : AppCompatActivity() {
 		atender(intent)
 	}
 
-	/** ¿Llega un paquete .vupaq? (por el tipo o el nombre; uno renombrado lo reconoce la Biblioteca al añadirlo). */
+	/** ¿Llega un paquete .vupaq? (por el tipo o la dirección; si no se ve, lo reconoce por su contenido la Biblioteca o Compartidos al recibirlo). */
 	private fun esPaqueteRecibido(i: Intent): Boolean {
 		@Suppress("DEPRECATION")
 		val uri = i.data ?: i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) ?: return false
-		val nombre = runCatching { com.xebolax.lector.formatos.Fuente.nombreDe(this, uri) }.getOrNull()
-		return com.xebolax.lector.paquete.Paquete.pareceNombre(nombre, i.type)
+		// Sin consultar al proveedor (sería en el hilo principal): el tipo o lo que diga la dirección
+		return com.xebolax.lector.paquete.Paquete.pareceNombre(uri.lastPathSegment, i.type)
 	}
 
 	/** Lo que llega de otra app (el texto seleccionado, «Leer con Lector Universal», se queda siempre aquí). */

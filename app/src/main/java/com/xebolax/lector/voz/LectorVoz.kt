@@ -1074,7 +1074,23 @@ object LectorVoz {
 			val mapa = if (com.xebolax.lector.ia.Descripciones.seLeen(app))
 				com.xebolax.lector.ia.Descripciones.porBloque(app, idLibro, doc).mapValues { com.xebolax.lector.ia.Descripciones.textoAnadido(app, it.value) }
 			else emptyMap()
-			principal.post { if (documento === doc) descripciones = mapa }
+			principal.post {
+				if (documento !== doc || libro != idLibro) return@post
+				val cambiaActual = descripciones[bloque] != mapa[bloque]
+				descripciones = mapa
+				// El texto del bloque actual cambió (llega su descripción, cambia o se quita): sus frases se rehacen
+				// y la voz sigue desde la misma frase; si no, una frase podría caer fuera del texto nuevo
+				if (cambiaActual && frases.isNotEmpty()) {
+					// Leyendo: se vuelve a pedir desde la frase actual (hablar rehace las frases con el texto nuevo);
+					// en pausa basta con rehacerlas para que la posición caiga dentro del texto
+					if (leyendo) hablar()
+					else {
+						val inicio = frases.getOrNull(frase)?.first ?: 0
+						frases = frasesDe(bloque)
+						frase = frases.indexOfLast { it.first <= inicio }.coerceAtLeast(0)
+					}
+				}
+			}
 		}
 	}
 
@@ -1187,7 +1203,8 @@ object LectorVoz {
 			val bloqueDoc = doc.bloques[b]
 			val textoB = textoBloque(b)
 			val rango = lista[f]
-			val texto = textoParaDecir(app, p, doc, b, textoB.substring(rango.first, (rango.last + 1).coerceAtMost(textoB.length)), f == 0, pronunciador)
+			val desde = rango.first.coerceIn(0, textoB.length)
+			val texto = textoParaDecir(app, p, doc, b, textoB.substring(desde, (rango.last + 1).coerceIn(desde, textoB.length)), f == 0, pronunciador)
 			if (texto.isBlank()) {
 				ultimaPedida = b to f
 				if (++vacias > 200) break
@@ -1201,8 +1218,8 @@ object LectorVoz {
 			if (nube && texto.isNotBlank()) {
 				val gen = generacion
 				val id = segmento.id
-				val anterior = lista.getOrNull(f - 1)?.let { textoB.substring(it.first, (it.last + 1).coerceAtMost(textoB.length)) }.orEmpty()
-				val siguiente = lista.getOrNull(f + 1)?.let { textoB.substring(it.first, (it.last + 1).coerceAtMost(textoB.length)) }.orEmpty()
+				val anterior = lista.getOrNull(f - 1)?.let { r -> r.first.coerceIn(0, textoB.length).let { d -> textoB.substring(d, (r.last + 1).coerceIn(d, textoB.length)) } }.orEmpty()
+				val siguiente = lista.getOrNull(f + 1)?.let { r -> r.first.coerceIn(0, textoB.length).let { d -> textoB.substring(d, (r.last + 1).coerceIn(d, textoB.length)) } }.orEmpty()
 				val dicho = texto
 				ElevenLabs.sintetizar(app, texto, perfil.vozEfectiva(p), idioma ?: doc.idioma, anterior, siguiente, segmento.archivo,
 					{ gen == generacion && !nubeFallida }) { e -> principal.post { if (e == null) generada(id, true) else falloNube(id, e, dicho) } }

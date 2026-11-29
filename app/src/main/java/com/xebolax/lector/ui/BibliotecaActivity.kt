@@ -182,7 +182,8 @@ class BibliotecaActivity : AppCompatActivity() {
 		lifecycleScope.launch {
 			// Un paquete .vupaq (un libro con todo lo hecho en él) va a su importador
 			val paquetes = withContext(Dispatchers.IO) { elegidos.filter { com.xebolax.lector.paquete.Paquete.esPaquete(this@BibliotecaActivity, it) } }
-			paquetes.firstOrNull()?.let { com.xebolax.lector.paquete.PaqueteActivity.importar(this@BibliotecaActivity, it) }
+			// Cada paquete en su importador (se ven uno detrás de otro)
+			paquetes.reversed().forEach { com.xebolax.lector.paquete.PaqueteActivity.importar(this@BibliotecaActivity, it) }
 			val uris = elegidos - paquetes.toSet()
 			if (uris.isEmpty()) return@launch
 			val r = try {
@@ -397,8 +398,13 @@ class BibliotecaActivity : AppCompatActivity() {
 			}
 			Intent.ACTION_SEND_MULTIPLE -> {
 				@Suppress("DEPRECATION")
-				intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.takeIf { it.isNotEmpty() }?.let { lista ->
+				intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.takeIf { it.isNotEmpty() }?.let { recibidos ->
 					lifecycleScope.launch {
+						// Los paquetes .vupaq, cada uno a su importador; el resto, a la biblioteca
+						val paquetes = withContext(Dispatchers.IO) { recibidos.filter { com.xebolax.lector.paquete.Paquete.esPaquete(this@BibliotecaActivity, it) } }
+						paquetes.reversed().forEach { com.xebolax.lector.paquete.PaqueteActivity.importar(this@BibliotecaActivity, it) }
+						val lista = recibidos - paquetes.toSet()
+						if (lista.isEmpty()) return@launch
 						val guardados = conEspera(getString(R.string.seccion_biblioteca), getString(R.string.comp_guardando)) {
 							lista.mapNotNull { uri ->
 								try {
@@ -447,7 +453,13 @@ class BibliotecaActivity : AppCompatActivity() {
 		lifecycleScope.launch {
 			try {
 				val (id, nuevo) = conEspera(getString(R.string.seccion_biblioteca), getString(R.string.comp_guardando)) {
-					Importador.anadirExternoNuevo(this@BibliotecaActivity, uri).let { (id, nuevo) -> aBiblioteca(id) to nuevo }
+					// Un paquete .vupaq (por su contenido: desde WhatsApp o Descargas no se ve el nombre) va a su importador
+					if (withContext(Dispatchers.IO) { com.xebolax.lector.paquete.Paquete.esPaquete(this@BibliotecaActivity, uri) }) -1L to false
+					else Importador.anadirExternoNuevo(this@BibliotecaActivity, uri).let { (id, nuevo) -> aBiblioteca(id) to nuevo }
+				}
+				if (id < 0) {
+					com.xebolax.lector.paquete.PaqueteActivity.importar(this@BibliotecaActivity, uri)
+					return@launch
 				}
 				// Título y autor reales solo si es nuevo: si ya estaba, se respeta lo editado
 				if (nuevo) TareasInicio.completar(this@BibliotecaActivity, listOf(id))

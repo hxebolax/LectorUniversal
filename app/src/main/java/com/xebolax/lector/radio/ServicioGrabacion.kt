@@ -67,8 +67,6 @@ class ServicioGrabacion : Service() {
 			private set
 
 		fun grabar(c: Context, e: Emisora, minutos: Int = 0) {
-			// Las emisoras HLS (por trozos) no se pueden grabar así
-			if (!sePuedeGrabar(e)) return
 			runCatching {
 				ContextCompat.startForegroundService(c, Intent(c, ServicioGrabacion::class.java).setAction(ACCION_GRABAR)
 					.putExtra(EXTRA_EMISORA, e.json().toString()).putExtra(EXTRA_MINUTOS, minutos))
@@ -80,8 +78,9 @@ class ServicioGrabacion : Service() {
 			c.startService(Intent(c, ServicioGrabacion::class.java).setAction(ACCION_PARAR))
 		}
 
-		/** Las emisoras HLS (por trozos) no se pueden grabar así. */
-		fun sePuedeGrabar(e: Emisora) = !e.hls && !e.url.substringBefore('?').endsWith(".m3u8", true)
+		/** Las emisoras HLS (por trozos) se graban trozo a trozo (GrabadorHls); las demás, copiando el flujo. */
+		fun esHls(e: Emisora) = e.hls || e.url.substringBefore('?').endsWith(".m3u8", true)
+
 
 		fun grabandoEsta(e: Emisora) = grabando?.uuid == e.uuid
 	}
@@ -218,10 +217,61 @@ class ServicioGrabacion : Service() {
 			var fallos = 0
 			var motivo = ""
 			try {
-				while (isActive && SystemClock.elapsedRealtime() < fin && fallos < 10) {
+				// HLS: trozo a trozo; si la red falla, se reintenta sin repetir trozos y en el mismo archivo
+				var urlFlujo = e.url
+				var propiaHls: HttpURLConnection? = null
+				if (esHls(e)) {
+					val estadoHls = GrabadorHls.Estado()
+					while (isActive && SystemClock.elapsedRealtime() < fin && fallos < 10) {
+						try {
+							GrabadorHls.grabar(e.url, { isActive }, fin,
+								alAbrir = { ext ->
+									salida ?: run {
+										val f = nombreArchivo(e, ext)
+										archivoLocal = f
+										archivoActual = f.absolutePath
+										val s = FileOutputStream(f)
+										salida = s
+										idLocal = db.nuevaGrabacion(f.absolutePath, e)
+										s
+									}
+								},
+								dormir = { delay(it) }, alEscribir = { fallos = 0 }, estado = estadoHls,
+								// Detener corta también la descarga en curso (y al acabar solo se quita la suya, no la de otra grabación)
+								alConectar = { c ->
+									if (c != null) {
+										propiaHls = c
+										conexion = c
+									} else {
+										if (conexion === propiaHls) conexion = null
+										propiaHls = null
+									}
+								})
+							break
+						} catch (x: kotlinx.coroutines.CancellationException) {
+							throw x
+						} catch (x: GrabadorHls.NoEsHls) {
+							// Era una lista con un flujo normal dentro: se graba ese flujo como siempre
+							urlFlujo = x.url
+							break
+						} catch (x: GrabadorHls.CifradoNoAdmitido) {
+							motivo = "cifrado"
+							fallos = 10
+						} catch (x: Flujos.ErrorFlujo) {
+							motivo = x.motivo
+							fallos++
+							if (isActive) delay(3_000L * fallos)
+						} catch (x: Exception) {
+							motivo = "red"
+							fallos++
+							if (isActive) delay(3_000L * fallos)
+						}
+					}
+				}
+				if (!esHls(e) || urlFlujo != e.url) while (isActive && SystemClock.elapsedRealtime() < fin && fallos < 10) {
 					// Como el reproductor: agente propio, redirecciones http↔https y reserva a http (sin metadatos ICY mezclados)
 					val c = try {
-						Flujos.abrir(e.url, icy = false, conectar = 10_000, leer = 20_000).conexion
+						Flujos.abrir(urlFlujo, icy = false, conectar = 10_000, leer = 20_000).conexion
 					} catch (x: Flujos.ErrorFlujo) {
 						motivo = x.motivo
 						null
@@ -314,6 +364,7 @@ class ServicioGrabacion : Service() {
 			motivo == "ssl" -> getString(R.string.radio_motivo_ssl)
 			motivo == "no_estandar" -> getString(R.string.radio_motivo_no_estandar)
 			motivo == "redirecciones" -> getString(R.string.radio_motivo_redirecciones)
+			motivo == "cifrado" -> getString(R.string.radio_motivo_cifrado)
 			else -> getString(R.string.radio_motivo_red)
 		}.replaceFirstChar { it.titlecase() }
 		val abrir = PendingIntent.getActivity(this, 3, Intent(this, RadioActivity::class.java).setAction(RadioActivity.ACCION_GRABACIONES), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

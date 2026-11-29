@@ -29,9 +29,9 @@
 	<string name="paq_copiando_documento">Copiando el documento…</string>
 	<string name="paq_convirtiendo">Preparando el texto del libro…</string>
 	<string name="paq_colocando">Colocando las anotaciones: %1$d de %2$d…</string>
-	<string name="paq_guardando_descripciones">Guardando %1$d descripciones de imágenes…</string>
+	<string name="paq_guardando_descripciones">Guardando las descripciones de las imágenes (%1$d)…</string>
 	<string name="paq_juntando_anotaciones">Juntando los marcadores, las notas y los subrayados…</string>
-	<string name="paq_juntando_descripciones">Juntando %1$d descripciones de imágenes…</string>
+	<string name="paq_juntando_descripciones">Juntando las descripciones de las imágenes (%1$d)…</string>
 	<string name="paq_creando">Creando el paquete…</string>
 	<string name="paq_guardando">Guardando el paquete…</string>
 	<string name="paq_guardado">Paquete guardado. Ábrelo en el Visor Universal de Windows (Archivo, Importar un paquete) o en otro móvil con esta app.</string>
@@ -121,21 +121,21 @@
 	<string name="desc_lote_fallo">%1$s: no se ha podido describir (%2$s)</string>
 	<string name="desc_lote_fallo_provisional">%1$s: ha fallado; se volverá a intentar al final (%2$s)</string>
 	<string name="desc_lote_nada">No queda ninguna imagen por describir.</string>
-	<string name="desc_lote_detenido">Detenido. Se han descrito %1$d imágenes y quedan %2$d; puedes volver a empezar y seguirá por donde iba.</string>
-	<string name="desc_lote_sin_tiempo">Android ha parado el trabajo porque se ha agotado su tiempo de hoy en segundo plano. Se han descrito %1$d imágenes y quedan %2$d; vuelve a empezar más tarde y seguirá por donde iba.</string>
+	<string name="desc_lote_detenido">Detenido. Descritas en esta tanda: %1$d. Quedan: %2$d. Vuelve a empezar cuando quieras y seguirá por donde iba.</string>
+	<string name="desc_lote_sin_tiempo">Android ha parado el trabajo porque se ha agotado su tiempo de hoy en segundo plano. Descritas en esta tanda: %1$d. Quedan: %2$d. Vuelve a empezar más tarde y seguirá por donde iba.</string>
 	<string name="desc_lote_abandonado">Se ha parado tras varios fallos seguidos. Descritas: %1$d; sin describir: %2$d. Último aviso: %3$s</string>
 	<string name="desc_lote_error">No se ha podido describir las imágenes. %1$s</string>
 	<string name="desc_lote_otro_libro">Ya se están describiendo las imágenes de «%1$s». Espera a que termine o detenlo desde su notificación.</string>
 	<string name="desc_lote_permiso_avisos">Para ver en la notificación el porcentaje y poder detener la descripción de las imágenes mientras usas otra app, la app necesita permiso para mostrar avisos.</string>
+	<string name="desc_lote_resumen">Imágenes distintas en el libro: %1$d. Ya descritas: %2$d. Por describir: %3$d, con %4$s.</string>
+	<string name="desc_lote_terminado_fallos">Terminado. Descritas: %1$d. Sin poder describir: %2$d; vuelve a empezar para intentarlo con esas.</string>
+	<string name="desc_lote_deteniendo">Deteniendo: se termina la imagen en curso…</string>
+	<string name="paq_vuelve_a_exportar">El paquete ya no está preparado: Android cerró la pantalla mientras elegías dónde guardarlo. Pulsa otra vez «Guardar el paquete en…».</string>
 	<string name="desc_oferta_ver">Ver las opciones</string>
 	<string name="por_ciento_n">%1$d por ciento</string>
 	<plurals name="segundos_n">
 		<item quantity="one">%1$d segundo</item>
 		<item quantity="other">%1$d segundos</item>
-	</plurals>
-	<plurals name="desc_lote_resumen">
-		<item quantity="one">El libro tiene %1$d imagen distinta. %2$d ya están descritas y quedan %3$d por describir con %4$s.</item>
-		<item quantity="other">El libro tiene %1$d imágenes distintas. %2$d ya están descritas y quedan %3$d por describir con %4$s.</item>
 	</plurals>
 	<plurals name="desc_lote_confirmar_linea">
 		<item quantity="one">Vas a describir %1$d imagen con %2$s, por internet y con tu clave. Puede tener coste según tu plan y depende de tu cuota de la API. La imagen se envía a ese servicio. ¿Empezar?</item>
@@ -153,10 +153,6 @@
 		<item quantity="one">Terminado: descrita %1$d imagen, todas correctamente.</item>
 		<item quantity="other">Terminado: descritas %1$d imágenes, todas correctamente.</item>
 	</plurals>
-	<plurals name="desc_lote_terminado_fallos">
-		<item quantity="one">Terminado: descrita %1$d imagen y %2$d no se han podido describir. Vuelve a empezar para intentarlo con esas.</item>
-		<item quantity="other">Terminado: descritas %1$d imágenes y %2$d no se han podido describir. Vuelve a empezar para intentarlo con esas.</item>
-	</plurals>
 	<plurals name="desc_oferta_linea">
 		<item quantity="one">Este libro tiene %1$d imagen sin describir. ¿Quieres describirla con %2$s? Va por internet con tu clave: puede tener coste según tu plan y depende de tu cuota de la API.</item>
 		<item quantity="other">Este libro tiene %1$d imágenes sin describir. ¿Quieres describirlas todas de una vez con %2$s? Así la voz las leerá al pasar por ellas. Va por internet con tu clave: cada imagen es una petición, puede tener coste según tu plan y depende de tu cuota de la API.</item>
@@ -165,4 +161,13 @@
 		<item quantity="one">Este libro tiene %1$d imagen sin describir. ¿Quieres describirla con %2$s, en tu móvil y sin coste?</item>
 		<item quantity="other">Este libro tiene %1$d imágenes sin describir. ¿Quieres describirlas todas de una vez con %2$s? Así la voz las leerá al pasar por ellas. Se hace en tu móvil, sin internet ni coste, pero puede tardar mucho (cada imagen, un minuto o más).</item>
 	</plurals>
+
+	<!-- Radio: grabar (también HLS), duraciones a medida y copia de una grabación -->
+	<string name="radio_otra_duracion">Otra duración…</string>
+	<string name="radio_minutos_pista">Minutos (de 1 a 1440)</string>
+	<string name="radio_minutos_no_valen">Escribe un número de minutos entre 1 y 1440 (24 horas).</string>
+	<string name="radio_guardar_copia">Guardar una copia en…</string>
+	<string name="radio_guardando_copia">Guardando la copia de la grabación…</string>
+	<string name="radio_copia_guardada">Copia de la grabación guardada.</string>
+	<string name="radio_motivo_cifrado">la emisora protege su sonido con un cifrado que no se puede grabar</string>
 </resources>

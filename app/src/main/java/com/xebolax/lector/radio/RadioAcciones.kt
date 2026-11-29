@@ -14,6 +14,7 @@ import com.xebolax.lector.ui.conEspera
 import com.xebolax.lector.ui.copiar
 import com.xebolax.lector.ui.elegir
 import com.xebolax.lector.ui.mensaje
+import com.xebolax.lector.ui.pedirTexto
 import kotlinx.coroutines.launch
 
 /**
@@ -75,16 +76,44 @@ object RadioAcciones {
 
 	/** Grabar: hasta pararla o unos minutos. Se graba aparte, aunque se escuche otra cosa. */
 	fun grabar(a: AppCompatActivity, e: Emisora) {
-		if (!ServicioGrabacion.sePuedeGrabar(e)) return a.mensaje(a.getString(R.string.radio_grabar), a.getString(R.string.radio_no_se_puede_grabar))
-		val minutos = listOf(0, 15, 30, 60, 90, 120, 180)
+		val minutos = listOf(0, 5, 10, 15, 30, 60, 90, 120, 180)
 		val nombres = minutos.map { if (it == 0) a.getString(R.string.radio_hasta_parar) else a.resources.getQuantityString(R.plurals.minutos_n, it, it) }
-		a.elegir(a.getString(R.string.radio_grabar_x, e.nombre), nombres.mapIndexed { i, n ->
-			n to {
-				val otra = ServicioGrabacion.grabando
-				ServicioGrabacion.grabar(a, e, minutos[i])
-				a.avisar(if (otra != null) a.getString(R.string.radio_grabacion_cambiada, otra.nombre, e.nombre) else a.getString(R.string.radio_grabando_x, e.nombre))
+		fun empezar(m: Int) {
+			val otra = ServicioGrabacion.grabando
+			ServicioGrabacion.grabar(a, e, m)
+			a.avisar(if (otra != null) a.getString(R.string.radio_grabacion_cambiada, otra.nombre, e.nombre) else a.getString(R.string.radio_grabando_x, e.nombre))
+		}
+		a.elegir(a.getString(R.string.radio_grabar_x, e.nombre), nombres.mapIndexed { i, n -> n to { empezar(minutos[i]) } } +
+			(a.getString(R.string.radio_otra_duracion) to { pedirMinutos(a, a.getString(R.string.radio_grabar_x, e.nombre)) { empezar(it) } }))
+	}
+
+	/** Pide unos minutos cualesquiera (de 1 a 1440) con el teclado numérico. */
+	fun pedirMinutos(a: AppCompatActivity, titulo: String, inicial: Int? = null, alElegir: (Int) -> Unit) {
+		a.pedirTexto(titulo, a.getString(R.string.radio_minutos_pista), inicial?.toString().orEmpty(), teclado = com.xebolax.lector.ui.Teclado.NUMERO) { t ->
+			val m = t.trim().replace(',', '.').toDoubleOrNull()?.toInt()
+			if (m == null || m !in 1..1440) a.mensaje(titulo, a.getString(R.string.radio_minutos_no_valen))
+			else alElegir(m)
+		}
+	}
+
+	/** Una copia de la grabación donde se elija (Descargas, la tarjeta…), fuera de la carpeta de la app. */
+	fun guardarCopia(a: AppCompatActivity, f: java.io.File, destino: Uri) {
+		if (!f.exists()) return a.mensaje(a.getString(R.string.radio_grabaciones), a.getString(R.string.radio_grabacion_no_esta))
+		a.lifecycleScope.launch {
+			val ok = try {
+				a.conEspera(a.getString(R.string.radio_guardar_copia), a.getString(R.string.radio_guardando_copia)) {
+					kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+						a.contentResolver.openOutputStream(destino, "wt")?.use { s -> f.inputStream().use { it.copyTo(s, 256 * 1024) } } != null
+					}
+				}
+			} catch (x: kotlinx.coroutines.CancellationException) {
+				throw x
+			} catch (x: Exception) {
+				false
 			}
-		})
+			if (ok) a.avisar(a.getString(R.string.radio_copia_guardada), mostrar = true)
+			else a.mensaje(a.getString(R.string.radio_guardar_copia), a.getString(R.string.error_exportar))
+		}
 	}
 
 	/** Las canciones que han sonado en esta emisora (las que ella dice); al elegir una, sus acciones. */

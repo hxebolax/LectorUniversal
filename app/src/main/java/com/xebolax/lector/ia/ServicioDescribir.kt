@@ -58,6 +58,8 @@ class ServicioDescribir : Service() {
 		val vuelta: Int = 1,
 		val actual: String = "",
 		val trabajando: Boolean = false,
+		/** Se pidió detener y se espera a que acabe la imagen en curso (la IA del móvil no se puede cortar a medias). */
+		val deteniendo: Boolean = false,
 		/** El resumen final (se dice una vez al terminar). */
 		val final: String? = null,
 		/** Lo descrito, una línea por imagen (las últimas). */
@@ -125,7 +127,13 @@ class ServicioDescribir : Service() {
 	override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
 		// Cancelar llega con startService (desde la notificación o la pantalla): no hace falta volver a primer plano
 		if (intent?.action == CANCELAR) {
-			if (trabajo?.isActive == true) trabajo?.cancel() else stopSelf()
+			val t = trabajo
+			if (t != null && !t.isCompleted) {
+				t.cancel()
+				cambiar(progreso.copy(deteniendo = true))
+				// Se deja de estar en primer plano ya, aunque la IA del móvil tarde en soltar la imagen en curso
+				parar()
+			} else stopSelf()
 			return START_NOT_STICKY
 		}
 		crearCanal()
@@ -134,8 +142,12 @@ class ServicioDescribir : Service() {
 			if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
 		)
 		val idLibro = intent?.getLongExtra(EXTRA_LIBRO, -1) ?: -1
-		if (trabajo?.isActive == true || idLibro <= 0) {
-			if (trabajo?.isActive != true) parar()
+		// Uno a la vez: el anterior puede seguir terminando su imagen tras Detener (isActive ya es false, pero no ha acabado)
+		// También entre instancias: tras Cancelar el servicio se destruye mientras su trabajo acaba la imagen en curso
+		val ocupado = trabajo?.isCompleted == false || progreso.trabajando
+		if (ocupado || idLibro <= 0) {
+			// Sin trabajo propio en esta instancia (el que hay es de otra que ya se paró): no se queda en primer plano
+			if (!ocupado || trabajo == null) parar()
 			return START_NOT_STICKY
 		}
 		val saltar = intent?.getBooleanExtra(EXTRA_SALTAR, false) ?: false
@@ -162,9 +174,9 @@ class ServicioDescribir : Service() {
 			cambiar(estado)
 			val doc = withContext(Dispatchers.IO) { (Abiertos.abrir(this@ServicioDescribir, libro, Abiertos.opciones(this@ServicioDescribir)) as? Contenido.Texto)?.documento }
 				?: error(getString(R.string.desc_lote_sin_imagenes))
-			val ya = withContext(Dispatchers.IO) { db.descripciones(idLibro).keys }
+			val ya = withContext(Dispatchers.IO) { Descripciones.yaDescritas(this@ServicioDescribir, idLibro) }
 			val pendientes = Descripciones.imagenesDelLibro(doc).filter { (ref, bloque) ->
-				ref !in ya && !(saltar && Descripciones.tieneTextoPropio(doc, bloque))
+				!Descripciones.descrita(ya, ref) && !(saltar && Descripciones.tieneTextoPropio(doc, bloque))
 			}
 			if (pendientes.isEmpty()) {
 				final = getString(R.string.desc_lote_nada)
@@ -193,7 +205,8 @@ class ServicioDescribir : Service() {
 						avisar(estado)
 						try {
 							val d = Descripciones.describir(this, libro, doc, bloque, ref).copy(modelo = modelo)
-							withContext(Dispatchers.IO) { db.guardarDescripcion(d) }
+							// Lo ya descrito se guarda aunque se acabe de pulsar Detener
+							withContext(NonCancellable + Dispatchers.IO) { db.guardarDescripcion(d) }
 							seguidos = 0
 							estado = estado.copy(
 								hechas = estado.hechas + 1, descritas = estado.descritas + 1,
@@ -204,6 +217,7 @@ class ServicioDescribir : Service() {
 						} catch (e: CancellationException) {
 							throw e
 						} catch (e: Exception) {
+							kotlinx.coroutines.currentCoroutineContext().let { if (it[Job]?.isActive == false) throw CancellationException() }
 							seguidos++
 							val motivo = e.message ?: getString(R.string.ia_sin_respuesta)
 							nuevasFallidas += ref to bloque
@@ -226,7 +240,7 @@ class ServicioDescribir : Service() {
 				}
 				final = when {
 					abandonado != null -> getString(R.string.desc_lote_abandonado, estado.descritas, estado.total - estado.descritas, abandonado)
-					estado.fallidas > 0 -> resources.getQuantityString(R.plurals.desc_lote_terminado_fallos, estado.descritas, estado.descritas, estado.fallidas)
+					estado.fallidas > 0 -> getString(R.string.desc_lote_terminado_fallos, estado.descritas, estado.fallidas)
 					else -> resources.getQuantityString(R.plurals.desc_lote_terminado, estado.descritas, estado.descritas)
 				}
 			}
@@ -238,8 +252,9 @@ class ServicioDescribir : Service() {
 			final = getString(R.string.desc_lote_error, e.message.orEmpty())
 		}
 		withContext(NonCancellable) {
-			cambiar(progreso.copy(trabajando = false, actual = "", final = final))
+			cambiar(progreso.copy(trabajando = false, deteniendo = false, actual = "", final = final))
 			withContext(Dispatchers.Main) {
+				getSystemService(NotificationManager::class.java)?.cancel(AVISO)
 				getSystemService(NotificationManager::class.java)?.notify(AVISO + 1, aviso(final, -1, false))
 				parar()
 			}
@@ -253,10 +268,11 @@ class ServicioDescribir : Service() {
 		stopSelf()
 	}
 
-	/** Android 15 da a estos servicios 6 horas al día: se para y se dice que se puede seguir otro día. */
+	/** Android 15 da a estos servicios 6 horas al día: se para ya (si no, Android cierra la app) y se dice que se puede seguir otro día. */
 	override fun onTimeout(startId: Int, tipo: Int) {
 		sinTiempo = true
 		trabajo?.cancel()
+		parar()
 	}
 
 	private fun texto(p: Progreso): String =
@@ -264,6 +280,8 @@ class ServicioDescribir : Service() {
 		else getString(R.string.desc_lote_progreso, p.hechas, p.total, p.porcentaje, p.quedan) + if (p.actual.isNotBlank()) " " + getString(R.string.desc_lote_ahora, p.actual) else ""
 
 	private fun avisar(p: Progreso) {
+		// Tras Cancelar no se vuelve a publicar el aviso «en curso» (ya nadie lo quitaría)
+		if (trabajo?.isCancelled == true || p.deteniendo) return
 		getSystemService(NotificationManager::class.java)?.notify(AVISO, aviso(texto(p), p.porcentaje, true))
 	}
 
@@ -274,6 +292,7 @@ class ServicioDescribir : Service() {
 	}
 
 	private fun aviso(texto: String, porcentaje: Int, enCurso: Boolean) = NotificationCompat.Builder(this, CANAL)
+		.setAutoCancel(!enCurso)
 		.setSmallIcon(R.drawable.ic_voz)
 		.setContentTitle(progreso.titulo.ifBlank { getString(R.string.desc_lote_titulo) })
 		.setContentText(texto)
@@ -282,7 +301,7 @@ class ServicioDescribir : Service() {
 		.setOnlyAlertOnce(true)
 		.setContentIntent(PendingIntent.getActivity(
 			this, 2, Intent(this, DescribirTodoActivity::class.java).putExtra(DescribirTodoActivity.EXTRA_LIBRO, progreso.libro)
-				.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+				.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
 			PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
 		))
 		.apply {

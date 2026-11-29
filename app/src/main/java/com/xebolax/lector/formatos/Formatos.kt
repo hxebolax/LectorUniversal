@@ -84,6 +84,8 @@ enum class Formato(@StringRes val textoNombre: Int, val extensiones: List<String
 				empieza("ITSF") -> CHM
 				empieza("ID3") || empieza("ftyp", 4) || empieza("OggS") || empieza("fLaC") || empieza("RIFF") -> AUDIO
 				c.size > 2 && (c[0].toInt() and 0xFF) == 0xFF && (c[1].toInt() and 0xE0) == 0xE0 -> AUDIO
+				// MPEG-TS (grabaciones de radio HLS): byte de sincronía cada 188 bytes
+				c.size > 376 && c[0].toInt() == 0x47 && c[188].toInt() == 0x47 && c[376].toInt() == 0x47 -> AUDIO
 				empieza("PK") -> mirarZip(fuente)
 				inicio.startsWith("#EXTM3U") -> LISTA
 				inicio.contains("<FictionBook", ignoreCase = true) -> FB2

@@ -29,9 +29,9 @@
 	<string name="paq_copiando_documento">Copying the document…</string>
 	<string name="paq_convirtiendo">Preparing the text of the book…</string>
 	<string name="paq_colocando">Placing the annotations: %1$d of %2$d…</string>
-	<string name="paq_guardando_descripciones">Saving %1$d image descriptions…</string>
+	<string name="paq_guardando_descripciones">Saving the image descriptions (%1$d)…</string>
 	<string name="paq_juntando_anotaciones">Gathering bookmarks, notes and underlines…</string>
-	<string name="paq_juntando_descripciones">Gathering %1$d image descriptions…</string>
+	<string name="paq_juntando_descripciones">Gathering the image descriptions (%1$d)…</string>
 	<string name="paq_creando">Creating the package…</string>
 	<string name="paq_guardando">Saving the package…</string>
 	<string name="paq_guardado">Package saved. Open it in Visor Universal for Windows (File, Import a package) or on another phone with this app.</string>
@@ -102,8 +102,8 @@
 	<string name="desc_lote_sin_imagenes">This book has no images that can be described.</string>
 	<string name="desc_lote_sin_ia">No artificial intelligence is set up. Choose one in Settings, Artificial intelligence, from the side menu.</string>
 	<string name="desc_lote_ninguna_ia">no AI set up</string>
-	<string name="desc_lote_aviso_linea">Notice: %1$s will be used over the internet with your own key. Each image is a request to your account: depending on your plan it may cost money, and everything depends on your API quota. If it runs out, it stops and you can continue another day where it left off. The images are sent to that service.</string>
-	<string name="desc_lote_aviso_local">Notice: %1$s will be used on your own phone, without internet and at no cost. It may take a long time: each image can take a minute or more, so a book with many images can take hours. It keeps going with the screen off; better with the phone charging.</string>
+	<string name="desc_lote_aviso_linea">Notice: this uses %1$s over the internet with your own key. Each image is a request to your account: depending on your plan it may cost money, and everything depends on your API quota. If it runs out, it stops and you can continue another day where it left off. The images are sent to that service.</string>
+	<string name="desc_lote_aviso_local">Notice: this uses %1$s, on your own phone, without internet and at no cost. It may take a long time: each image can take a minute or more, so a book with many images can take hours. It keeps going with the screen off; better with the phone charging.</string>
 	<string name="desc_lote_saltar_con_texto">Skip images that already have their own description in the book</string>
 	<string name="desc_lote_pausa">Wait between images: %1$s</string>
 	<string name="desc_lote_pausa_elegir">Wait between images</string>
@@ -121,21 +121,21 @@
 	<string name="desc_lote_fallo">%1$s: could not be described (%2$s)</string>
 	<string name="desc_lote_fallo_provisional">%1$s: failed; it will be tried again at the end (%2$s)</string>
 	<string name="desc_lote_nada">There are no images left to describe.</string>
-	<string name="desc_lote_detenido">Stopped. %1$d images were described and %2$d are left; start again and it will continue where it left off.</string>
-	<string name="desc_lote_sin_tiempo">Android stopped the work because its background time for today ran out. %1$d images were described and %2$d are left; start again later and it will continue where it left off.</string>
+	<string name="desc_lote_detenido">Stopped. Described in this run: %1$d. Left: %2$d. Start again whenever you want and it will continue where it left off.</string>
+	<string name="desc_lote_sin_tiempo">Android stopped the work because its background time for today ran out. Described in this run: %1$d. Left: %2$d. Start again later and it will continue where it left off.</string>
 	<string name="desc_lote_abandonado">Stopped after several failures in a row. Described: %1$d; not described: %2$d. Last message: %3$s</string>
 	<string name="desc_lote_error">The images could not be described. %1$s</string>
 	<string name="desc_lote_otro_libro">The images of «%1$s» are already being described. Wait for it to finish or stop it from its notification.</string>
 	<string name="desc_lote_permiso_avisos">To see the percentage in the notification and be able to stop the image descriptions while you use another app, the app needs permission to show notifications.</string>
+	<string name="desc_lote_resumen">Distinct images in the book: %1$d. Already described: %2$d. To describe: %3$d, with %4$s.</string>
+	<string name="desc_lote_terminado_fallos">Finished. Described: %1$d. Could not be described: %2$d; start again to retry those.</string>
+	<string name="desc_lote_deteniendo">Stopping: finishing the current image…</string>
+	<string name="paq_vuelve_a_exportar">The package is no longer ready: Android closed the screen while you were choosing where to save it. Press «Save the package to…» again.</string>
 	<string name="desc_oferta_ver">See the options</string>
 	<string name="por_ciento_n">%1$d percent</string>
 	<plurals name="segundos_n">
 		<item quantity="one">%1$d second</item>
 		<item quantity="other">%1$d seconds</item>
-	</plurals>
-	<plurals name="desc_lote_resumen">
-		<item quantity="one">The book has %1$d distinct image. %2$d are already described and %3$d are left to describe with %4$s.</item>
-		<item quantity="other">The book has %1$d distinct images. %2$d are already described and %3$d are left to describe with %4$s.</item>
 	</plurals>
 	<plurals name="desc_lote_confirmar_linea">
 		<item quantity="one">You are going to describe %1$d image with %2$s, over the internet with your key. It may cost money depending on your plan and depends on your API quota. The image is sent to that service. Start?</item>
@@ -153,10 +153,6 @@
 		<item quantity="one">Finished: %1$d image described, all correctly.</item>
 		<item quantity="other">Finished: %1$d images described, all correctly.</item>
 	</plurals>
-	<plurals name="desc_lote_terminado_fallos">
-		<item quantity="one">Finished: %1$d image described and %2$d could not be described. Start again to retry those.</item>
-		<item quantity="other">Finished: %1$d images described and %2$d could not be described. Start again to retry those.</item>
-	</plurals>
 	<plurals name="desc_oferta_linea">
 		<item quantity="one">This book has %1$d undescribed image. Do you want to describe it with %2$s? It goes over the internet with your key: it may cost money depending on your plan and depends on your API quota.</item>
 		<item quantity="other">This book has %1$d undescribed images. Do you want to describe them all at once with %2$s? Then the voice will read them as it reaches them. It goes over the internet with your key: each image is a request, it may cost money depending on your plan and depends on your API quota.</item>
@@ -165,4 +161,13 @@
 		<item quantity="one">This book has %1$d undescribed image. Do you want to describe it with %2$s, on your phone and at no cost?</item>
 		<item quantity="other">This book has %1$d undescribed images. Do you want to describe them all at once with %2$s? Then the voice will read them as it reaches them. It is done on your phone, without internet and at no cost, but it may take a long time (a minute or more per image).</item>
 	</plurals>
+
+	<!-- Radio: recording (HLS too), custom durations and copying a recording -->
+	<string name="radio_otra_duracion">Another duration…</string>
+	<string name="radio_minutos_pista">Minutes (from 1 to 1440)</string>
+	<string name="radio_minutos_no_valen">Enter a number of minutes between 1 and 1440 (24 hours).</string>
+	<string name="radio_guardar_copia">Save a copy to…</string>
+	<string name="radio_guardando_copia">Saving the copy of the recording…</string>
+	<string name="radio_copia_guardada">Copy of the recording saved.</string>
+	<string name="radio_motivo_cifrado">the station protects its sound with encryption that cannot be recorded</string>
 </resources>

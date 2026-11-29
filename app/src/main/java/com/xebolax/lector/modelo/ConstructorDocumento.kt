@@ -16,9 +16,9 @@ class ConstructorDocumento {
 
 	private companion object {
 		const val NUMEROS = "uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|" +
-			"dieci\\w+|veinte|veinti\\w+|treinta|primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|sext[oa]|s[eé]ptim[oa]|" +
+			"dieci\\p{L}+|veinte|veinti\\p{L}+|treinta|primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|sext[oa]|s[eé]ptim[oa]|" +
 			"octav[oa]|noven[oa]|d[eé]cim[oa]|[uú]ltim[oa]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|" +
-			"\\w+teen|twenty|first|second|third|fourth|fifth|last"
+			"\\p{L}+teen|twenty|first|second|third|fourth|fifth|last"
 		/** Título de parte (1), de capítulo (2) o de una sección suelta (3: prólogo, epílogo…), con su número (4). */
 		val TITULO = Regex(
 			"^(?:(parte|libro|part|book|tomo|volumen|volume)|(cap[ií]tulo|chapter|canto|lecci[oó]n|secci[oó]n|section)|" +

@@ -54,6 +54,22 @@ import java.util.Locale
  */
 class RadioListaFragment : Fragment() {
 
+	/** El archivo de la grabación de la que se guarda una copia (mientras se elige dónde; se guarda también si Android rehace la pantalla). */
+	private var copiaPendiente: String? = null
+	private val guardarCopia = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("audio/*")) { uri ->
+		val archivo = copiaPendiente
+		copiaPendiente = null
+		val a = activity as? androidx.appcompat.app.AppCompatActivity ?: return@registerForActivityResult
+		if (uri == null) return@registerForActivityResult
+		if (archivo == null) a.mensaje(getString(R.string.radio_guardar_copia), getString(R.string.radio_grabacion_no_esta))
+		else RadioAcciones.guardarCopia(a, java.io.File(archivo), uri)
+	}
+
+	override fun onSaveInstanceState(estado: Bundle) {
+		super.onSaveInstanceState(estado)
+		copiaPendiente?.let { estado.putString("copia_pendiente", it) }
+	}
+
 	enum class Modo(val nombre: Int, val icono: Int) {
 		FAVORITAS(R.string.radio_pestana_favoritas, R.drawable.ic_estrella),
 		EXPLORAR(R.string.radio_pestana_explorar, R.drawable.ic_globo),
@@ -184,6 +200,7 @@ class RadioListaFragment : Fragment() {
 	}
 
 	override fun onCreateView(inflador: LayoutInflater, contenedor: ViewGroup?, estado: Bundle?): View {
+		if (copiaPendiente == null) copiaPendiente = estado?.getString("copia_pendiente")
 		_b = FragmentLibrosBinding.inflate(inflador, contenedor, false)
 		return b.root
 	}
@@ -870,7 +887,7 @@ class RadioListaFragment : Fragment() {
 		var hora = antes?.hora ?: if (tipo == Programacion.DESPERTADOR) 7 else ahora.get(java.util.Calendar.HOUR_OF_DAY)
 		var minuto = antes?.minuto ?: if (tipo == Programacion.DESPERTADOR) 30 else 0
 		var dias = antes?.dias ?: if (tipo == Programacion.DESPERTADOR) RadioProgramador.LABORABLES else 0
-		val duraciones = if (tipo == Programacion.DESPERTADOR) listOf(15, 30, 60, 120, 0) else listOf(15, 30, 60, 90, 120, 180, 240)
+		val duraciones = if (tipo == Programacion.DESPERTADOR) listOf(5, 10, 15, 30, 60, 120, 0) else listOf(5, 10, 15, 30, 60, 90, 120, 180, 240)
 		var duracion = antes?.duracion ?: if (tipo == Programacion.DESPERTADOR) 60 else 60
 		fun nombreDuracion(m: Int) = if (m == 0) getString(R.string.radio_sin_limite) else resources.getQuantityString(R.plurals.minutos_n, m, m)
 		fun textoHora() = String.format(Locale.getDefault(), "%d:%02d", hora, minuto)
@@ -931,9 +948,18 @@ class RadioListaFragment : Fragment() {
 			}))
 		}
 		bDuracion.setOnClickListener {
-			a.elegirUno(bDuracion.text.toString().substringBefore(':'), duraciones.map { nombreDuracion(it) }, duraciones.indexOf(duracion).coerceAtLeast(0)) { i ->
-				duracion = duraciones[i]
-				poner()
+			val titulo = bDuracion.text.toString().substringBefore(':')
+			// Las de siempre, la elegida si es otra, y «Otra duración…» para escribir los minutos
+			val lista = (duraciones + duracion).distinct()
+			val nombres = lista.map { nombreDuracion(it) } + getString(R.string.radio_otra_duracion)
+			a.elegirUno(titulo, nombres, lista.indexOf(duracion).coerceAtLeast(0)) { i ->
+				if (i < lista.size) {
+					duracion = lista[i]
+					poner()
+				} else RadioAcciones.pedirMinutos(a, titulo, duracion.takeIf { it > 0 }) { m ->
+					duracion = m
+					poner()
+				}
 			}
 		}
 		val formulario = LinearLayout(a).apply {
@@ -1036,6 +1062,10 @@ class RadioListaFragment : Fragment() {
 			getString(R.string.radio_escuchar) to { RadioAcciones.escucharGrabacion(a, g) },
 			getString(R.string.radio_guardar_biblioteca) to { RadioAcciones.guardarEnBiblioteca(a, g) },
 			getString(R.string.compartir) to { RadioAcciones.compartirGrabacion(a, g) },
+			getString(R.string.radio_guardar_copia) to {
+				copiaPendiente = f.absolutePath
+				guardarCopia.launch(f.name)
+			},
 			getString(R.string.renombrar) to {
 				a.pedirTexto(getString(R.string.renombrar), getString(R.string.nombre), f.nameWithoutExtension) { nuevo ->
 					val limpio = nuevo.replace(Regex("""[\\/:*?"<>|]"""), " ").trim()

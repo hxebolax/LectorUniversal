@@ -52,8 +52,9 @@ class DescribirTodoActivity : AppCompatActivity() {
 			c.startActivity(Intent(c, DescribirTodoActivity::class.java).putExtra(EXTRA_LIBRO, idLibro))
 		}
 
-		/** Entre dos avisos de TalkBack del progreso, como poco (sin anuncios cada segundo). */
-		private const val ENTRE_AVISOS = 4000L
+		/** TalkBack dice el progreso cada 10 puntos de porcentaje o, como mucho, una vez por minuto (no a cada imagen). */
+		private const val ENTRE_AVISOS = 60_000L
+		private const val SALTO_AVISO = 10
 	}
 
 	private lateinit var b: ActivitySimpleBinding
@@ -66,10 +67,13 @@ class DescribirTodoActivity : AppCompatActivity() {
 	private lateinit var pausa: MaterialButton
 	private lateinit var boton: MaterialButton
 	private lateinit var barra: LinearProgressIndicator
+	/** Región viva: el progreso, de vez en cuando (ver ENTRE_AVISOS). */
 	private lateinit var estado: TextView
+	/** Lo de cada imagen (sin región viva): se lee al llegar con el dedo o deslizando. */
+	private lateinit var detalle: TextView
 	private lateinit var registro: TextView
 	private var ultimoAviso = 0L
-	private val pendienteAviso = Runnable { ponerEstado(ServicioDescribir.progreso, forzar = true) }
+	private var ultimoPorcentaje = -100
 	/** Se estaba mirando mientras trabajaba: al terminar se dice el resultado (una vez). */
 	private var mirando = false
 
@@ -86,6 +90,16 @@ class DescribirTodoActivity : AppCompatActivity() {
 		cargar()
 	}
 
+	/** Desde la notificación de otro libro: la pantalla pasa a ese libro. */
+	override fun onNewIntent(intent: Intent) {
+		super.onNewIntent(intent)
+		val otro = intent.getLongExtra(EXTRA_LIBRO, -1)
+		if (otro > 0 && otro != idLibro) {
+			setIntent(intent)
+			recreate()
+		}
+	}
+
 	override fun onStart() {
 		super.onStart()
 		ServicioDescribir.registrar(oyente)
@@ -93,7 +107,6 @@ class DescribirTodoActivity : AppCompatActivity() {
 
 	override fun onStop() {
 		ServicioDescribir.desregistrar(oyente)
-		estado.removeCallbacks(pendienteAviso)
 		super.onStop()
 	}
 
@@ -143,6 +156,7 @@ class DescribirTodoActivity : AppCompatActivity() {
 		}
 		b.contenido.addView(barra, anchoCompleto().apply { topMargin = dp(this@DescribirTodoActivity, 8) })
 		estado = texto(getString(R.string.desc_lote_listo)).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+		detalle = texto().apply { isVisible = false }
 		texto(getString(R.string.desc_lote_resultado), encabezado = true)
 		registro = texto(getString(R.string.desc_lote_sin_resultado))
 	}
@@ -175,7 +189,12 @@ class DescribirTodoActivity : AppCompatActivity() {
 			} catch (e: Exception) {
 				"" to null
 			}
-			if (tituloLibro.isNotBlank()) supportActionBar?.subtitle = tituloLibro
+			// El libro, como encabezado al principio (en la barra, con letra grande, se cortaría)
+			if (tituloLibro.isNotBlank()) {
+				val cabecera = texto(tituloLibro, encabezado = true)
+				b.contenido.removeView(cabecera)
+				b.contenido.addView(cabecera, 0)
+			}
 			if (d == null || Descripciones.imagenesDelLibro(d).isEmpty()) {
 				mensaje(getString(R.string.desc_lote_titulo), getString(R.string.desc_lote_sin_imagenes)) { finish() }
 				return@launch
@@ -194,21 +213,22 @@ class DescribirTodoActivity : AppCompatActivity() {
 		}
 	}
 
-	/** Cuántas hay, cuántas están descritas y cuántas faltan con lo elegido. */
-	private fun pendientes(): Pair<Int, Int> {
-		val d = doc ?: return 0 to 0
-		val ya = BaseDatos.obtener(this).descripciones(idLibro).keys
+	/** Imágenes del libro, cuántas están ya descritas y cuántas faltan con lo elegido (en IO). */
+	private fun pendientes(saltarConTexto: Boolean): Triple<Int, Int, Int> {
+		val d = doc ?: return Triple(0, 0, 0)
+		val ya = Descripciones.yaDescritas(this, idLibro)
 		val todas = Descripciones.imagenesDelLibro(d)
-		val faltan = todas.count { (ref, bloque) -> ref !in ya && !(saltar.isChecked && Descripciones.tieneTextoPropio(d, bloque)) }
-		return todas.size to faltan
+		val descritas = todas.count { Descripciones.descrita(ya, it.first) }
+		val faltan = todas.count { (ref, bloque) -> !Descripciones.descrita(ya, ref) && !(saltarConTexto && Descripciones.tieneTextoPropio(d, bloque)) }
+		return Triple(todas.size, descritas, faltan)
 	}
 
 	private fun recontar() {
+		val saltarConTexto = saltar.isChecked
 		lifecycleScope.launch {
-			val (total, faltan) = withContext(Dispatchers.IO) { pendientes() }
+			val (total, descritas, faltan) = withContext(Dispatchers.IO) { pendientes(saltarConTexto) }
 			val proveedor = AsistenteIA.elegir(this@DescribirTodoActivity)
-			val descritas = withContext(Dispatchers.IO) { BaseDatos.obtener(this@DescribirTodoActivity).descripciones(idLibro).size }
-			resumen.text = resources.getQuantityString(R.plurals.desc_lote_resumen, total, total, descritas, faltan,
+			resumen.text = getString(R.string.desc_lote_resumen, total, descritas, faltan,
 				proveedor?.let { AsistenteIA.nombre(this@DescribirTodoActivity, it) } ?: getString(R.string.desc_lote_ninguna_ia))
 			if (!ServicioDescribir.trabajando()) boton.isEnabled = faltan > 0 && proveedor != null
 		}
@@ -217,7 +237,8 @@ class DescribirTodoActivity : AppCompatActivity() {
 	private fun confirmar() {
 		lifecycleScope.launch {
 			val proveedor = AsistenteIA.elegir(this@DescribirTodoActivity) ?: return@launch mensaje(getString(R.string.desc_lote_titulo), getString(R.string.desc_lote_sin_ia))
-			val (_, faltan) = withContext(Dispatchers.IO) { pendientes() }
+			val saltarConTexto = saltar.isChecked
+			val (_, _, faltan) = withContext(Dispatchers.IO) { pendientes(saltarConTexto) }
 			if (faltan == 0) return@launch mensaje(getString(R.string.desc_lote_titulo), getString(R.string.desc_lote_nada))
 			val nombre = AsistenteIA.nombre(this@DescribirTodoActivity, proveedor)
 			val texto = if (Descripciones.esEnLinea(this@DescribirTodoActivity)) resources.getQuantityString(R.plurals.desc_lote_confirmar_linea, faltan, faltan, nombre)
@@ -236,26 +257,52 @@ class DescribirTodoActivity : AppCompatActivity() {
 		}
 	}
 
+	/** Lo que había antes en pantalla (para saber cuándo termina un trabajo de otro libro). */
+	private var otroTrabajando = false
+
 	private fun mostrar(pr: ServicioDescribir.Progreso) {
 		val propio = pr.libro == idLibro
 		val otro = pr.trabajando && !propio
 		boton.text = getString(if (pr.trabajando && propio) R.string.desc_lote_detener else R.string.desc_lote_empezar)
-		if (pr.trabajando) boton.isEnabled = propio
+		if (pr.trabajando) boton.isEnabled = propio && !pr.deteniendo
 		saltar.isEnabled = !pr.trabajando
 		pausa.isEnabled = !pr.trabajando
 		barra.isVisible = propio && pr.total > 0
 		barra.setProgressCompat(if (propio) pr.porcentaje else 0, false)
 		if (propio && pr.registro.isNotEmpty()) registro.text = pr.registro.joinToString("\n")
+		if (pr.trabajando) {
+			estado.isVisible = true
+			detalle.isVisible = propio && pr.actual.isNotBlank()
+			if (detalle.isVisible) detalle.text = getString(R.string.desc_lote_ahora, pr.actual) + if (pr.vuelta > 1) " " + getString(R.string.desc_lote_vuelta_dos) else ""
+		}
 		when {
-			otro -> estado.text = getString(R.string.desc_lote_otro_libro, pr.titulo)
+			otro -> {
+				otroTrabajando = true
+				estado.text = getString(R.string.desc_lote_otro_libro, pr.titulo)
+			}
+			// Terminó el de otro libro: esta pantalla vuelve a estar libre
+			otroTrabajando && !pr.trabajando -> {
+				otroTrabajando = false
+				estado.text = getString(R.string.desc_lote_listo)
+				recontar()
+			}
+			propio && pr.deteniendo -> if (estado.text.toString() != getString(R.string.desc_lote_deteniendo)) estado.text = getString(R.string.desc_lote_deteniendo)
 			propio && pr.trabajando -> ponerEstado(pr)
 			propio && pr.final != null -> {
-				estado.removeCallbacks(pendienteAviso)
-				estado.text = pr.final
+				ultimoPorcentaje = -100
 				if (mirando) {
 					mirando = false
+					// El resultado se dice una vez, en la ventana; debajo queda en un texto sin región viva
+					// (la región viva se oculta sin anunciar nada y vuelve al empezar otra vez)
+					estado.isVisible = false
+					detalle.text = pr.final
+					detalle.isVisible = true
 					Sonidos.sonar(this, Sonidos.Tipo.LISTO)
 					mensaje(getString(R.string.desc_lote_titulo), pr.final)
+				} else if (!detalle.isVisible || detalle.text.toString() != pr.final) {
+					estado.isVisible = false
+					detalle.text = pr.final
+					detalle.isVisible = true
 				}
 				recontar()
 			}
@@ -263,21 +310,22 @@ class DescribirTodoActivity : AppCompatActivity() {
 		if (pr.trabajando && propio) mirando = true
 	}
 
-	/** El progreso en la región viva, como mucho cada pocos segundos (TalkBack no lo dice a cada momento). */
-	private fun ponerEstado(pr: ServicioDescribir.Progreso, forzar: Boolean = false) {
+	/**
+	 * El progreso en la región viva: TalkBack lo dice al empezar, cada 10 puntos de
+	 * porcentaje y, entre medias, como mucho una vez por minuto. La barra y el
+	 * detalle de cada imagen se ven siempre al día.
+	 */
+	private fun ponerEstado(pr: ServicioDescribir.Progreso) {
 		if (!pr.trabajando || pr.libro != idLibro) return
-		val ahora = SystemClock.elapsedRealtime()
-		estado.removeCallbacks(pendienteAviso)
-		if (!forzar && ahora - ultimoAviso < ENTRE_AVISOS) {
-			estado.postDelayed(pendienteAviso, ENTRE_AVISOS - (ahora - ultimoAviso))
-			return
-		}
-		ultimoAviso = ahora
-		val texto = if (pr.total == 0) getString(R.string.desc_lote_preparando)
-		else getString(R.string.desc_lote_progreso, pr.hechas, pr.total, pr.porcentaje, pr.quedan) +
-			(if (pr.vuelta > 1) " " + getString(R.string.desc_lote_vuelta_dos) else "") +
-			(if (pr.actual.isNotBlank()) " " + getString(R.string.desc_lote_ahora, pr.actual) else "")
-		if (estado.text.toString() != texto) estado.text = texto
 		ViewCompat.setStateDescription(barra, getString(R.string.por_ciento_n, pr.porcentaje))
+		val ahora = SystemClock.elapsedRealtime()
+		val toca = pr.total == 0 || ultimoPorcentaje < 0 || pr.porcentaje >= ultimoPorcentaje + SALTO_AVISO || pr.porcentaje == 100 || ahora - ultimoAviso >= ENTRE_AVISOS
+		if (!toca) return
+		val texto = if (pr.total == 0) getString(R.string.desc_lote_preparando)
+		else getString(R.string.desc_lote_progreso, pr.hechas, pr.total, pr.porcentaje, pr.quedan)
+		if (estado.text.toString() == texto) return
+		ultimoAviso = ahora
+		if (pr.total > 0) ultimoPorcentaje = pr.porcentaje
+		estado.text = texto
 	}
 }

@@ -319,7 +319,8 @@
 		<activity
 			android:name=".ia.DescribirTodoActivity"
 			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
-			android:exported="false" />
+			android:exported="false"
+			android:launchMode="singleTop" />
 		<activity
 			android:name=".paquete.PaqueteActivity"
 			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
