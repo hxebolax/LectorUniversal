@@ -73,6 +73,18 @@
 				android:padding="12dp"
 				android:textAppearance="?attr/textAppearanceBodyLarge"
 				android:visibility="gone" />
+
+			<!-- Subtítulos en directo de un episodio con transcripción (TalkBack los lee según suenan) -->
+			<TextView
+				android:id="@+id/subtitulo"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="12dp"
+				android:background="?attr/colorSurfaceVariant"
+				android:focusable="true"
+				android:padding="12dp"
+				android:textAppearance="?attr/textAppearanceBodyLarge"
+				android:visibility="gone" />
 		</LinearLayout>
 	</ScrollView>
 

@@ -760,6 +760,11 @@ class RssBaseDatos private constructor(c: Context) : SQLiteOpenHelper(c, "rss.db
 		if (c.moveToFirst()) c.getString(0) else ""
 	}
 
+	/** La dirección real del artículo (la de Google Noticias, cambiada por la del periódico). */
+	fun cambiarEnlace(id: Long, enlace: String) {
+		writableDatabase.update("articulos", ContentValues().apply { put("enlace", enlace) }, "id = ?", arrayOf(id.toString()))
+	}
+
 	fun guardarContenidoCompleto(id: Long, html: String) {
 		writableDatabase.update("articulos", ContentValues().apply {
 			put("contenido", html)

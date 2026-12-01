@@ -52,6 +52,7 @@ Las **estadísticas** (menú lateral) son de todas las secciones: tiempo leyendo
 
 - **Formatos**: EPUB 2 y 3, PDF (también escaneados, con reconocimiento de texto sin internet), Word (DOCX y DOC antiguo), OpenDocument (ODT, ODS, ODP), RTF, texto, HTML, Markdown, FictionBook (FB2), Kindle (MOBI, AZW, AZW3, PRC, PDB), CHM, PowerPoint, Excel, CSV, cómics (CBZ), ZIP, **DAISY 2.02 y 3**, **EPUB 3 con narración sincronizada**, **libros en braille** (BRA y BAN de la ONCE, BRF y PEF, pasados a texto) y audiolibros **M4B y MP3** con capítulos.
 - Pestañas Leyendo, Biblioteca (con carpetas), Marcadores y Catálogos (OPDS y bibliotecas web como Tiflolibros o la Biblioteca Digital de la ONCE).
+- **Catálogos OPDS 1.2 y 2.0 completos**: añade cualquier catálogo (Calibre, Calibre-Web, Kavita, Komga, COPS, Stump, Grimmory, Project Gutenberg, Open Library…) con su dirección o la portada de tu servidor; entrar con usuario y contraseña (HTTP Basic, Digest y OAuth de Authentication for OPDS, con el documento de autenticación del catálogo); grupos, filtros y órdenes, atajos (novedades, populares, tu estantería…), páginas, búsqueda avanzada por título y autor, buscar en todos tus catálogos a la vez, ficha completa del libro, préstamos, muestras, compra en la web, cómics por streaming (OPDS-PSE), registros de catálogos, descargar todos los libros de una lista, aviso de DRM y catálogos sugeridos.
 - **Tipos**: Libros, Documentos, Audiolibros, Páginas web y los tipos propios que crees, cada uno en su pestaña arriba de la Biblioteca y con sus carpetas. Las pestañas se ven siempre enteras (las que no caben van a «Más») y se ordenan, ocultan o crean en Ajustes.
 - Escanear documentos con la cámara con guía de voz y, opcionalmente, buscar todos los libros del dispositivo estén donde estén.
 - Carpetas vigiladas, colecciones, series, estadísticas de lectura y sincronización con tu propio servidor (WebDAV).
@@ -80,11 +81,12 @@ Las **estadísticas** (menú lateral) son de todas las secciones: tiempo leyendo
 #### Podcasts
 
 - Suscripciones con carpetas, Novedades, Cola, Descargas, Favoritos, Historial y Descubrir (los más escuchados por categoría y buscador de podcasts y de episodios).
-- Ficha completa de cada podcast antes de suscribirte, capítulos, notas, transcripciones, filtros por podcast, podcasts privados, OPML y sincronización con gpodder.net o Nextcloud.
+- Ficha completa de cada podcast antes de suscribirte, capítulos, notas, transcripciones con **subtítulos en directo** que TalkBack lee según suenan, filtros por podcast, podcasts privados, OPML y sincronización con gpodder.net o Nextcloud.
 
 #### Noticias (RSS)
 
 - Sin leer, Fuentes (con carpetas), Favoritos, Más tarde y Buscar. Artículo completo descargado de la web, lectura seguida en voz alta, reglas y alertas por palabras, búsquedas guardadas, OPML y sincronización con FreshRSS, The Old Reader, Miniflux o Nextcloud News.
+- Webs sin RSS (por su mapa de noticias o por los artículos de su portada), fuentes de Google Noticias con el artículo completo del periódico y **leer cualquier enlace dentro de la app**.
 
 #### Radio
 

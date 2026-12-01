@@ -56,6 +56,8 @@ class Preferencias(private val contexto: Context) {
 	val elementoNavegacion get() = texto("elemento_navegacion", "ENCABEZADO")
 	val barraNavegacion get() = p.getBoolean("barra_navegacion", true)
 	val toqueParrafo get() = texto("toque_parrafo", "menu")
+	/** Al abrir un enlace a una web: preguntar, leerlo en la app o abrirlo en el navegador. */
+	val enlacesWeb get() = texto("enlaces_web", "preguntar")
 	val anunciarSaltos get() = p.getBoolean("anunciar_saltos", true)
 	val navegacionCircular get() = p.getBoolean("navegacion_circular", false)
 	val sonidoMarcadores get() = p.getBoolean("sonido_marcadores", true)

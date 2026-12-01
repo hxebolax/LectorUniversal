@@ -7,4 +7,23 @@
 	<string name="lectura_traductor_no_instalado">Google Traductor no está instalado. Puedes traducir con la IA o con otra app.</string>
 	<string name="lectura_exportar_sin_elevenlabs">La voz de este libro es de ElevenLabs, pero el audio se exporta con la voz del móvil.</string>
 	<string name="lectura_exportar_fin_fallido">El codificador de audio del móvil no ha podido cerrar el archivo del capítulo.</string>
+	<!-- Enlaces a webs dentro de un libro o un artículo -->
+	<string name="aj_enlaces_web">Al abrir un enlace a una web</string>
+	<string-array name="enlaces_web_nombres">
+		<item>Preguntar qué hacer</item>
+		<item>Leerlo aquí, en Lector Universal</item>
+		<item>Abrirlo en el navegador</item>
+	</string-array>
+	<string-array name="enlaces_web_valores" translatable="false">
+		<item>preguntar</item>
+		<item>app</item>
+		<item>navegador</item>
+	</string-array>
+	<string name="enlace_leer_aqui">Leerlo aquí, en Lector Universal</string>
+	<string name="enlace_navegador">Abrirlo en el navegador</string>
+	<string name="enlace_copiar">Copiar el enlace</string>
+	<string name="enlace_compartir">Compartir el enlace</string>
+	<string name="leer_enlace_x">Leer en la app: %1$s</string>
+	<string name="enlace_descargando">Buscando el texto de la página…</string>
+	<string name="enlace_sin_texto">Esa página no tiene un texto que leer aquí: se abre en el navegador.</string>
 </resources>

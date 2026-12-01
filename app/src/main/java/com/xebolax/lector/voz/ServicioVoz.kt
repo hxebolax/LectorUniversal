@@ -181,6 +181,11 @@ class ServicioVoz : MediaSessionService() {
 
 	private var ultimoAbrir: Any? = null
 	private val alCambiar = LectorVoz.Oyente {
+		// Ya lee: el aviso de «Retomando» lo ha sustituido el de Media3, y el seguro ya no hace falta
+		if (LectorVoz.leyendo && retomando) {
+			retomando = false
+			principalServicio.removeCallbacks(seguroRetomar)
+		}
 		val clave = LectorVoz.volver?.toUri(0) ?: LectorVoz.libro
 		if (clave != ultimoAbrir) {
 			ultimoAbrir = clave
@@ -192,6 +197,9 @@ class ServicioVoz : MediaSessionService() {
 
 	/** Se puso en primer plano con el aviso de «Retomando la lectura» (al retomar con la app cerrada). */
 	private var retomando = false
+	private val principalServicio = android.os.Handler(android.os.Looper.getMainLooper())
+	/** Seguro: si en 25 segundos no ha empezado a leer, el aviso de «Retomando» no se queda colgado. */
+	private val seguroRetomar = Runnable { if (retomando && !LectorVoz.leyendo) dejarDeRetomar() }
 
 	/**
 	 * El botón de reproducir con la app cerrada arranca el servicio con
@@ -215,6 +223,8 @@ class ServicioVoz : MediaSessionService() {
 				androidx.core.app.ServiceCompat.startForeground(this, DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, aviso,
 					if (android.os.Build.VERSION.SDK_INT >= 29) android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
 				retomando = true
+				principalServicio.removeCallbacks(seguroRetomar)
+				principalServicio.postDelayed(seguroRetomar, 25_000)
 			}
 		}
 		return super.onStartCommand(intent, flags, startId)
@@ -233,6 +243,7 @@ class ServicioVoz : MediaSessionService() {
 	}
 
 	override fun onDestroy() {
+		principalServicio.removeCallbacks(seguroRetomar)
 		LectorVoz.desregistrar(alCambiar)
 		// El reproductor es de LectorVoz: solo se suelta la sesión
 		sesion?.release()

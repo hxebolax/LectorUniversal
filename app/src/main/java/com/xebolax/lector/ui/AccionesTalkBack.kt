@@ -88,14 +88,22 @@ object AccionesTalkBack {
 			val nombres = c.resources.getStringArray(R.array.acciones_nombres)
 			val valores = c.resources.getStringArray(R.array.acciones_valores)
 			listOf(
-				EntradaAccion("enlaces", listOf(R.string.abrir_enlace_x)),
+				EntradaAccion("enlaces", listOf(R.string.abrir_enlace_x, R.string.leer_enlace_x)),
 				EntradaAccion("describir", listOf(R.string.describir_imagen, R.string.desc_ver_guardada, R.string.describir_pagina_n)),
 			) + PARRAFO_CLAVES.map { clave ->
 				EntradaAccion(clave, emptyList(), clave in PARRAFO_DEFECTO, nombres.getOrNull(valores.indexOf(clave)))
 			}
 		}
 		ZonaAcciones.MARCADOR -> listOf(e("ir", R.string.ir_al_marcador), e("editar", R.string.editar_nota), e("copiar", R.string.copiar), e("borrar", R.string.borrar))
-		ZonaAcciones.CATALOGO -> listOf(e("abrir", R.string.abrir), e("editar", R.string.editar_catalogo), e("borrar", R.string.borrar), e("resumen", R.string.ver_resumen))
+		// Catálogos OPDS: los catálogos guardados, sus listas y sus libros
+		ZonaAcciones.CATALOGO -> listOf(
+			e("abrir", R.string.abrir), e("resumen", R.string.opds_ver_ficha), e("descargar", R.string.descargar_y_leer),
+			e("formato", R.string.otro_formato), e("muestra", R.string.opds_leer_muestra), e("ver_todo", R.string.opds_ver_todo),
+			e("anadir", R.string.opds_anadir_a_mis, R.string.opds_ya_en_mis), e("editar", R.string.editar_catalogo),
+			o("navegador", R.string.abrir_navegador), o("sesion", R.string.opds_cerrar_sesion), o("copiar", R.string.opds_copiar_direccion),
+			o("orden", R.string.accion_subir, R.string.accion_bajar, R.string.accion_primera, R.string.accion_ultima),
+			e("borrar", R.string.borrar),
+		)
 		ZonaAcciones.ARTICULO -> listOf(
 			e("abrir", R.string.abrir), e("escuchar", R.string.rss_escuchar), e("leido", R.string.rss_marcar_leido, R.string.rss_marcar_no_leido),
 			e("favorito", R.string.rss_anadir_favorito, R.string.rss_quitar_favorito), e("mas_tarde", R.string.rss_mas_tarde, R.string.rss_quitar_mas_tarde),

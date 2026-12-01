@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Catálogos de libros OPDS (Biblioteca, pestaña Catálogos) -->
+<resources>
+	<string name="opds_sugeridos">Catálogos sugeridos</string>
+	<string name="opds_sugerido">%1$s: %2$s</string>
+	<string name="opds_sugerido_ya">%1$s (ya está en tus catálogos): %2$s</string>
+	<string name="opds_catalogo_anadido">Añadido a tus catálogos: %1$s</string>
+	<string name="opds_buscar_en_todos">Buscar en todos</string>
+	<string name="opds_buscando_en">Buscando en %1$s (%2$d de %3$d)…</string>
+	<string name="opds_no_se_pudo_buscar">No se pudo buscar: %1$s</string>
+	<plurals name="opds_resultados">
+		<item quantity="one">%d resultado</item>
+		<item quantity="many">%d resultados</item>
+		<item quantity="other">%d resultados</item>
+	</plurals>
+	<string name="opds_filtros">Filtros</string>
+	<string name="opds_opciones">Opciones de la lista</string>
+	<string name="opds_mas_opciones">Más opciones</string>
+	<string name="opds_activo">activo</string>
+	<string name="opds_ir_a">Ir a: %1$s</string>
+	<string name="opds_atajo_inicio">Inicio del catálogo</string>
+	<string name="opds_atajo_novedades">Novedades</string>
+	<string name="opds_atajo_populares">Más populares</string>
+	<string name="opds_atajo_destacados">Destacados</string>
+	<string name="opds_atajo_recomendados">Recomendados para ti</string>
+	<string name="opds_atajo_estanteria">Tu estantería (préstamos y libros tuyos)</string>
+	<string name="opds_atajo_suscripciones">Tus suscripciones</string>
+	<string name="opds_atajo_todo">Todo el catálogo</string>
+	<string name="opds_primera_pagina">Primera página</string>
+	<string name="opds_pagina_anterior">Página anterior</string>
+	<string name="opds_ultima_pagina">Última página</string>
+	<string name="opds_descargar">Descargar</string>
+	<string name="opds_descargar_todos">Descargar todos los libros de esta lista (%1$d)</string>
+	<string name="opds_descargar_todos_confirmar">¿Descargar a tu biblioteca los %1$d libros de esta lista? Los que ya tengas se saltan. Puedes cancelar cuando quieras.</string>
+	<string name="opds_libro_de">Libro %1$d de %2$d: %3$s</string>
+	<string name="opds_descargados_resumen">Descargados: %1$d. Ya los tenías: %2$d. No se pudieron descargar: %3$d.</string>
+	<string name="opds_guardar_lista">Guardar esta lista en tus catálogos</string>
+	<string name="opds_copiar_direccion">Copiar la dirección</string>
+	<string name="opds_copiar_enlace">Copiar el enlace</string>
+	<string name="opds_ver_todo">Ver todo</string>
+	<string name="opds_ver_ficha">Ver la ficha</string>
+	<string name="opds_mas_de">Más de %1$s</string>
+	<string name="opds_relacionados">Relacionados</string>
+	<string name="opds_n_de_total">%1$d de %2$d</string>
+	<string name="opds_lista_con">Lista, %1$d</string>
+	<string name="opds_tipo_catalogo">Catálogo</string>
+	<string name="opds_libro_drm">Libro con DRM</string>
+	<string name="opds_libro_prestamo">Libro en préstamo</string>
+	<string name="opds_libro_compra">Libro de compra</string>
+	<string name="opds_libro_paginas">Cómic por páginas</string>
+	<string name="opds_serie_numero">%1$s, número %2$s</string>
+	<string name="opds_anadir_a_mis">Añadir a mis catálogos</string>
+	<string name="opds_ya_en_mis">Ya está en tus catálogos</string>
+	<string name="opds_con_cuenta">%1$s, con tu cuenta</string>
+
+	<!-- Ficha del libro -->
+	<string name="opds_ficha_autoria">Autoría: %1$s</string>
+	<string name="opds_ficha_serie">Serie: %1$s</string>
+	<string name="opds_ficha_editorial">Editorial: %1$s</string>
+	<string name="opds_ficha_fecha">Publicado: %1$s</string>
+	<string name="opds_ficha_idioma">Idioma: %1$s</string>
+	<string name="opds_ficha_duracion">Duración: %1$s</string>
+	<string name="opds_ficha_temas">Temas: %1$s</string>
+	<string name="opds_ficha_derechos">Derechos: %1$s</string>
+	<string name="opds_ficha_formas">Cómo conseguirlo: %1$s</string>
+	<plurals name="opds_paginas">
+		<item quantity="one">%d página</item>
+		<item quantity="many">%d páginas</item>
+		<item quantity="other">%d páginas</item>
+	</plurals>
+	<plurals name="opds_paginas_streaming">
+		<item quantity="one">Cómic de %d página para descargar por páginas</item>
+		<item quantity="many">Cómic de %d páginas para descargar por páginas</item>
+		<item quantity="other">Cómic de %d páginas para descargar por páginas</item>
+	</plurals>
+	<string name="opds_papel_traductor">Traducción</string>
+	<string name="opds_papel_editor">Edición</string>
+	<string name="opds_papel_ilustrador">Ilustraciones</string>
+	<string name="opds_papel_artista">Arte</string>
+	<string name="opds_papel_narrador">Narración</string>
+	<string name="opds_papel_colorista">Color</string>
+	<string name="opds_papel_entintador">Entintado</string>
+	<string name="opds_papel_dibujante">Dibujo</string>
+	<string name="opds_papel_rotulista">Rotulación</string>
+	<string name="opds_papel_colaborador">Colaboración</string>
+	<string name="opds_adq_libre">descarga libre</string>
+	<string name="opds_adq_descarga">descarga</string>
+	<string name="opds_adq_prestamo">préstamo</string>
+	<string name="opds_adq_compra">compra</string>
+	<string name="opds_adq_muestra">muestra</string>
+	<string name="opds_adq_suscripcion">suscripción</string>
+	<string name="opds_con_drm_corto">con DRM</string>
+	<string name="opds_disp_disponible">disponible</string>
+	<string name="opds_disp_no_disponible">no disponible ahora</string>
+	<string name="opds_disp_reservado">reservado</string>
+	<string name="opds_disp_listo">listo para recoger</string>
+	<string name="opds_aviso_drm">Este libro lleva DRM (protección anticopia de Adobe o Readium LCP). Lector Universal no puede abrir libros con DRM: para leerlo hace falta la aplicación que indique la biblioteca, por ejemplo Thorium Reader o Palace.</string>
+	<string name="opds_pedir_prestado">Pedir prestado y leer</string>
+	<string name="opds_descargar_paginas">Descargar las páginas</string>
+	<string name="opds_comprar_web">Comprar en la web</string>
+	<string name="opds_suscribirse_web">Suscribirse en la web</string>
+	<string name="opds_leer_muestra">Leer una muestra</string>
+	<string name="opds_leer_muestra_de">Leer una muestra (%1$s)</string>
+	<string name="opds_titulo_muestra">%1$s (muestra)</string>
+	<string name="opds_descargando_por_ciento">%1$s: %2$d %% de %3$s</string>
+	<string name="opds_descargando_tamano">%1$s: %2$s descargados</string>
+	<string name="opds_pagina_de">Página %1$d de %2$d</string>
+	<string name="opds_sin_archivo">El catálogo no dio un archivo que se pueda leer (quizá pide entrar en su web o el libro ya no está).</string>
+
+	<!-- Cuenta -->
+	<string name="opds_entrar">Entrar</string>
+	<string name="opds_entrar_en">Entrar en %1$s</string>
+	<string name="opds_entrar_cuenta">Entrar con tu cuenta</string>
+	<string name="opds_entrando">Entrando…</string>
+	<string name="opds_usuario">Usuario o correo</string>
+	<string name="opds_recordar">Recordar en este móvil</string>
+	<string name="opds_pide_entrar">%1$s pide tu usuario y contraseña.</string>
+	<string name="opds_datos_no_validos">El catálogo no aceptó el usuario o la contraseña. Revísalos y vuelve a probar.</string>
+	<string name="opds_datos_no_validos_campo">Usuario o contraseña no válidos</string>
+	<string name="opds_falta_usuario">Escribe el usuario</string>
+	<string name="opds_crear_cuenta">Crear una cuenta</string>
+	<string name="opds_ayuda">Ayuda</string>
+	<string name="opds_cerrar_sesion">Cerrar la sesión</string>
+	<string name="opds_sesion_cerrada">Sesión cerrada en %1$s: se han olvidado el usuario y la contraseña.</string>
+
+	<!-- Búsqueda -->
+	<string name="opds_buscar_texto">Buscar (cualquier dato)</string>
+	<string name="opds_buscar_titulo">Título</string>
+	<string name="opds_buscar_autor">Autor o autora</string>
+	<string name="opds_escribe_algo">Escribe algo en al menos un cuadro</string>
+
+	<!-- Errores -->
+	<string name="opds_error_403">el catálogo no te deja entrar (403)</string>
+	<string name="opds_error_404">esa dirección no existe en el servidor (404)</string>
+	<string name="opds_error_servidor">el servidor tiene un problema ahora (%1$d); prueba más tarde</string>
+	<string name="opds_error_sin_conexion">no hay conexión o no se encuentra el servidor</string>
+	<string name="opds_error_tiempo">el servidor tarda demasiado en responder</string>
+	<string name="opds_error_certificado">el certificado de seguridad del servidor no es válido (en tu red de casa, prueba con http:// en lugar de https://)</string>
+
+	<!-- Añadir -->
+	<string name="opds_ayuda_anadir">Puedes poner la dirección del catálogo OPDS o la de la portada de tu servidor y la app busca su catálogo. Direcciones habituales: Calibre y Calibre-Web, http://servidor:puerto/opds; Komga, /opds/v1.2/catalog; Kavita, la dirección OPDS que da Kavita con tu clave; COPS, /index.php/feed o /feed.php; Grimmory y Booklore, /api/v1/opds; Stump, /opds/v1.2/catalog. Si el catálogo pide entrar, la app te pedirá el usuario y la contraseña al abrirlo.</string>
+
+	<!-- Sugeridos -->
+	<string name="opds_sug_gutenberg">más de 75.000 libros libres, sobre todo en inglés</string>
+	<string name="opds_sug_gutenberg_es">los libros en español de Project Gutenberg, por descargas</string>
+	<string name="opds_sug_textos">biblioteca digital en español con clásicos y novedades, con buscador</string>
+	<string name="opds_sug_openlibrary">el catálogo de Open Library (OPDS 2): libros libres para descargar y otros en préstamo con cuenta y DRM</string>
+	<string name="opds_sug_ia">libros libres de Internet Archive</string>
+	<string name="opds_sug_ia_es">libros libres en español de Internet Archive</string>
+	<string name="opds_sug_anarquista">textos libres en español de la Biblioteca Anarquista</string>
+	<string name="opds_sug_fireside">clásicos de dominio público bien maquetados (OPDS 2), en inglés</string>
+	<string name="opds_sug_unglue">libros con licencia Creative Commons, sobre todo en inglés</string>
+	<string name="opds_sug_wikisource_en">textos de Wikisource en inglés listos para leer</string>
+	<string name="opds_sug_wikisource_fr">textos de Wikisource en francés listos para leer</string>
+	<string name="opds_sug_ebooksgratuits">clásicos en francés</string>
+	<string name="opds_sug_openedition">libros académicos en francés, en acceso abierto y de pago</string>
+	<string name="opds_sug_wolnelektury">clásicos en polaco</string>
+	<string name="opds_sug_anarchist_en">textos libres en inglés de The Anarchist Library</string>
+	<string name="opds_sug_standard">clásicos muy cuidados en inglés; su catálogo OPDS es para quien apoya el proyecto: se entra con tu correo de mecenas</string>
+	<string name="opds_sug_palace">registro de bibliotecas públicas (sobre todo de Estados Unidos) con préstamo; muchas piden carné y sus libros suelen llevar DRM</string>
+	<string name="opds_edicion">Edición</string>
+	<string name="opds_nombre_gutenberg_es">Project Gutenberg: libros en español</string>
+	<string name="opds_nombre_ia">Internet Archive: libros libres</string>
+	<string name="opds_nombre_ia_es">Internet Archive: libros libres en español</string>
+	<string name="opds_nombre_palace">Palace Project: bibliotecas públicas</string>
+	<string name="opds_oauth_otra_vez">El permiso de %1$s ya no vale. ¿Volver a entrar en su web?</string>
+	<string name="opds_error_inseguro">el catálogo pide mandar tu contraseña sin cifrar a otro sitio; por seguridad, no se manda</string>
+	<string name="opds_error_otro_servidor">el catálogo te lleva a otro servidor que pide entrar; por seguridad, no se le mandan tus datos</string>
+</resources>

@@ -107,6 +107,47 @@ object RssAcciones {
 		}
 	}
 
+	/**
+	 * Lee un enlace en la app: el texto de la página (como un artículo, sin
+	 * menús ni publicidad), en el lector. Si la página no tiene texto que leer
+	 * (un vídeo, un archivo, una web que no se deja), se abre en el navegador.
+	 */
+	fun leerEnlace(a: AppCompatActivity, url: String) {
+		a.lifecycleScope.launch {
+			val r = try {
+				a.conEspera(a.getString(R.string.enlace_leer_aqui), a.getString(R.string.enlace_descargando)) { ArticuloCompleto.pagina(a, url) }
+			} catch (e: kotlinx.coroutines.CancellationException) {
+				// Cancelar: no se abre nada; si se cerró la pantalla, se para
+				if (!isActive) throw e
+				return@launch
+			} catch (e: Exception) {
+				null
+			}
+			if (r == null) {
+				a.avisar(a.getString(R.string.enlace_sin_texto))
+				abrirNavegador(a, url)
+				return@launch
+			}
+			val (titulo, cuerpo) = r
+			val html = buildString {
+				append("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>").append(escapar(titulo)).append("</title></head><body>")
+				append("<h1>").append(escapar(titulo)).append("</h1>")
+				append("<p>").append(escapar(runCatching { Uri.parse(url).host.orEmpty().removePrefix("www.") }.getOrDefault(""))).append("</p>")
+				append(cuerpo)
+				append("<p><a href=\"").append(escapar(url)).append("\">").append(escapar(a.getString(R.string.rss_enlace_original))).append("</a></p>")
+				append("</body></html>")
+			}
+			val uri = withContext(Dispatchers.IO) { Rss.archivo(a, "enlace_" + Integer.toHexString(url.hashCode()), html) }
+			a.startActivity(
+				Intent(a, LectorActivity::class.java)
+					.putExtra(LectorActivity.EXTRA_URI, uri.toString())
+					.putExtra(LectorActivity.EXTRA_TITULO, titulo)
+			)
+		}
+	}
+
+	private fun escapar(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+
 	fun abrirNavegador(a: AppCompatActivity, url: String) {
 		runCatching { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 			.onFailure { a.avisar(a.getString(R.string.no_disponible)) }

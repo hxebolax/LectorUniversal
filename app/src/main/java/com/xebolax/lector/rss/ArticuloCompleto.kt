@@ -81,11 +81,18 @@ object ArticuloCompleto {
 	 * Busca el artículo completo. actual: lo que ya trae el RSS (si lo nuevo no
 	 * mejora en al menos un 10 %, se queda como está).
 	 */
-	suspend fun obtener(c: Context, a: Articulo): Extraido = withContext(Dispatchers.IO) {
-		val actual = Jsoup.parse(a.contenido).text().length
+	suspend fun obtener(c: Context, original: Articulo): Extraido = withContext(Dispatchers.IO) {
+		val actual = Jsoup.parse(original.contenido).text().length
 		// 1. Miniflux lo saca él mismo
-		RssSincronizacion.textoDelServidor(c, a)?.let { html ->
+		RssSincronizacion.textoDelServidor(c, original)?.let { html ->
 			if (Jsoup.parse(html).text().length > actual * 1.1 && Jsoup.parse(html).text().length >= MINIMO) return@withContext Extraido(html, Resultado.COMPLETO, detalle = "Miniflux")
+		}
+		// Google Noticias: primero, la dirección del artículo en el periódico (se guarda para la próxima vez)
+		var a = original
+		if (GoogleNoticias.esEnlace(a.enlace)) {
+			val real = GoogleNoticias.resolver(c, a.enlace) ?: return@withContext Extraido("", Resultado.ERROR, detalle = "Google Noticias")
+			if (a.id > 0) RssBaseDatos.obtener(c).cambiarEnlace(a.id, real)
+			a = a.copy(enlace = real)
 		}
 		val sesion = conSesion(c, a.enlace)
 		val doc = try {
@@ -114,6 +121,23 @@ object ArticuloCompleto {
 			texto.length <= actual * 1.1 -> Extraido("", Resultado.SIN_MAS_TEXTO)
 			else -> Extraido(cuerpo.html(), Resultado.COMPLETO, paginas)
 		}
+	}
+
+	/**
+	 * Una página cualquiera (un enlace de un artículo, de un libro o de una
+	 * noticia) para leerla en la app: el texto del artículo, sin menús ni
+	 * publicidad. Devuelve el título y el HTML, o null si la página no tiene
+	 * un texto que leer (entonces se abre en el navegador).
+	 */
+	suspend fun pagina(c: Context, url: String): Pair<String, String>? = withContext(Dispatchers.IO) {
+		var direccion = url
+		if (GoogleNoticias.esEnlace(url)) direccion = GoogleNoticias.resolver(c, url) ?: return@withContext null
+		val doc = descargar(direccion, conSesion(c, direccion))
+		val titulo = doc.selectFirst("meta[property=og:title]")?.attr("content")?.trim()?.takeIf { it.isNotBlank() }
+			?: doc.selectFirst("h1")?.text()?.trim()?.takeIf { it.isNotBlank() } ?: doc.title().trim()
+		val r = obtener(c, Articulo(0, 0, direccion, titulo, direccion, "", 0, "", "", false, "", "", "", false, false, false, 0, 0))
+		if (r.resultado != Resultado.COMPLETO && r.resultado != Resultado.SUSCRIPTORES) return@withContext null
+		titulo to r.html
 	}
 
 	// --- Descarga ----------------------------------------------------------------------------

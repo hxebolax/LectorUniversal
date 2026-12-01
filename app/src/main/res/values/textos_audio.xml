@@ -25,4 +25,9 @@
 	<string name="audio_pospuesto_cancelado">Despertador pospuesto cancelado</string>
 	<!-- Radio: canal de los avisos de grabaciones que fallan -->
 	<string name="audio_canal_grabacion_avisos">Avisos de las grabaciones</string>
+	<!-- Subtítulos en directo de los podcasts -->
+	<string name="pod_subtitulos">Subtítulos en directo</string>
+	<string name="pod_subtitulos_esperando">Subtítulos: esperando a la primera frase…</string>
+	<string name="pod_subtitulos_activados">Subtítulos activados: TalkBack lee cada frase según suena.</string>
+	<string name="pod_subtitulos_desactivados">Subtítulos desactivados.</string>
 </resources>

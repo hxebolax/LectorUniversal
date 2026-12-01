@@ -13,6 +13,13 @@
 		android:entryValues="@array/toque_valores"
 		android:defaultValue="menu"
 		app:useSimpleSummaryProvider="true" />
+	<ListPreference
+		android:key="enlaces_web"
+		android:title="@string/aj_enlaces_web"
+		android:entries="@array/enlaces_web_nombres"
+		android:entryValues="@array/enlaces_web_valores"
+		android:defaultValue="preguntar"
+		app:useSimpleSummaryProvider="true" />
 	<Preference
 		android:key="ir_acciones_parrafo"
 		android:title="@string/aj_acciones_parrafo"

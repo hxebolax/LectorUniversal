@@ -720,9 +720,51 @@ object Podcasts {
 			val titulo = tituloEpisodio
 			val tipoTranscripcion = tipo
 		}
-		val bruto = RssLector.descargarTexto(url)
-		// (hora, quién habla, texto)
-		val partes: List<Triple<String, String, String>> = when {
+		val partes = partesTranscripcion(RssLector.descargarTexto(url), e.tipoTranscripcion)
+		htmlDePartes(c, e.titulo, partes, episodio)
+	}
+
+	/**
+	 * Subtítulos de un episodio (de su transcripción): (momento en ms, texto),
+	 * en frases de un tamaño cómodo para oírlas o leerlas en braille mientras
+	 * suena el episodio. Vacío si no tiene transcripción.
+	 */
+	suspend fun subtitulos(e: Episodio): List<Pair<Long, String>> = withContext(Dispatchers.IO) {
+		if (e.transcripcion.isBlank()) return@withContext emptyList()
+		val partes = partesTranscripcion(RssLector.descargarTexto(e.transcripcion), e.tipoTranscripcion)
+		val r = mutableListOf<Pair<Long, String>>()
+		var inicio = -1L
+		var voz = ""
+		val actual = StringBuilder()
+		fun cerrar() {
+			if (actual.isNotBlank() && inicio >= 0) r += inicio to actual.toString().trim()
+			actual.setLength(0)
+			inicio = -1
+		}
+		for ((h, quien, t) in partes) {
+			val ms = aMs(h)
+			if (ms < 0) continue
+			// Cambia quien habla, o hay una pausa larga: empieza otro subtítulo
+			if ((quien.isNotBlank() && quien != voz) || (inicio >= 0 && ms - inicio > 8000)) cerrar()
+			if (inicio < 0) {
+				inicio = ms
+				if (quien.isNotBlank() && quien != voz) actual.append(quien).append(": ")
+			}
+			if (quien.isNotBlank()) voz = quien
+			actual.append(t.trim()).append(' ')
+			val texto = actual.trimEnd()
+			if (texto.length >= 100 || (texto.length >= 20 && texto.last() in ".?!…")) cerrar()
+		}
+		cerrar()
+		r
+	}
+
+	/** Las partes de una transcripción (VTT, SRT, JSON de Podcasting 2.0 o HTML): (hora, quién habla, texto). */
+	private fun partesTranscripcion(bruto: String, tipo: String): List<Triple<String, String, String>> {
+		val e = object {
+			val tipoTranscripcion = tipo
+		}
+		return when {
 			e.tipoTranscripcion.contains("json") || bruto.trimStart().startsWith("{") -> {
 				val segmentos = JSONObject(bruto).optJSONArray("segments") ?: JSONArray()
 				(0 until segmentos.length()).mapNotNull { i ->
@@ -745,6 +787,12 @@ object Podcasts {
 					if (limpio.isBlank()) null else Triple(tiempo.substringBefore("-->").trim().substringBefore('.').substringBefore(','), quien, limpio)
 				}
 			}
+		}
+	}
+
+	private fun htmlDePartes(c: Context, tituloEpisodio: String, partes: List<Triple<String, String, String>>, episodio: Long): Transcripcion {
+		val e = object {
+			val titulo = tituloEpisodio
 		}
 		// Se juntan las frases en párrafos (de un minuto más o menos); cada cambio de voz empieza uno nuevo
 		val tiempos = mutableListOf<Long>()
@@ -780,7 +828,7 @@ object Podcasts {
 			cerrar()
 			append("</body></html>")
 		}
-		Transcripcion(html, tiempos)
+		return Transcripcion(html, tiempos)
 	}
 
 	/** Abre un HTML (notas o transcripción) en el lector, sin añadirlo a la biblioteca. */

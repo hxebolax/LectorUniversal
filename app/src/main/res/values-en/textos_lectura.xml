@@ -7,4 +7,17 @@
 	<string name="lectura_traductor_no_instalado">Google Translate is not installed. You can translate with AI or with another app.</string>
 	<string name="lectura_exportar_sin_elevenlabs">This book\'s voice is from ElevenLabs, but the audio is exported with the phone\'s voice.</string>
 	<string name="lectura_exportar_fin_fallido">The phone\'s audio encoder could not close the chapter file.</string>
+	<string name="aj_enlaces_web">When opening a link to a website</string>
+	<string-array name="enlaces_web_nombres">
+		<item>Ask what to do</item>
+		<item>Read it here, in Lector Universal</item>
+		<item>Open it in the browser</item>
+	</string-array>
+	<string name="enlace_leer_aqui">Read it here, in Lector Universal</string>
+	<string name="enlace_navegador">Open it in the browser</string>
+	<string name="enlace_copiar">Copy the link</string>
+	<string name="enlace_compartir">Share the link</string>
+	<string name="leer_enlace_x">Read in the app: %1$s</string>
+	<string name="enlace_descargando">Looking for the page text…</string>
+	<string name="enlace_sin_texto">That page has no text to read here: opening it in the browser.</string>
 </resources>

@@ -755,7 +755,7 @@
 	</plurals>
 	<string name="catalogos">Book catalogues (OPDS)</string>
 	<string name="noticias">News</string>
-	<string name="fuentes_opds_ayuda">Free book catalogues or your own server (Calibre-Web, COPS on Synology). Add another with the Add catalog button.</string>
+	<string name="fuentes_opds_ayuda">Free OPDS book catalogs or your own server (Calibre, Calibre-Web, Kavita, Komga, COPS…). Add any catalog with Add catalog, pick one from Suggested catalogs or search all of them at once.</string>
 	<string name="fuentes_rss_ayuda">Newspapers and blogs. Add any RSS or Atom address with the Add button.</string>
 	<string name="anadir_fuente">Add</string>
 	<string name="editar_fuente">Edit</string>

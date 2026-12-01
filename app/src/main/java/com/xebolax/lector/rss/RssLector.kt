@@ -74,14 +74,30 @@ object RssLector {
 		error("Demasiadas redirecciones")
 	}
 
+	/**
+	 * Marca de las webs sin RSS que se siguen por su portada: va en el fragmento
+	 * de la dirección (#…), que no se manda al servidor, así que la dirección
+	 * sigue sirviendo para abrir la web.
+	 */
+	const val MARCA_PAGINA = "lectoruniversal-pagina"
+
+	fun esPagina(url: String) = url.endsWith("#$MARCA_PAGINA")
+
 	/** Descarga una fuente. Si no ha cambiado desde la última vez (304), el canal es null. */
 	fun descargar(url: String, etag: String = "", modificado: String = ""): Respuesta {
+		// Una web sin RSS: los artículos que enlaza su portada (siempre se mira entera: no hay ETag útil)
+		if (esPagina(url)) {
+			val real = url.removeSuffix("#$MARCA_PAGINA")
+			return Respuesta(paginaComoCanal(Jsoup.parse(descargarTexto(real), real), real), null, null)
+		}
 		val c = abrir(url, etag, modificado)
 		try {
 			if (c.responseCode == 304) return Respuesta(null, etag, modificado)
 			if (c.responseCode !in 200..299) error("HTTP ${c.responseCode}")
 			val bytes = c.inputStream.use { it.readBytes() }
 			val texto = com.xebolax.lector.modelo.Textos.decodificar(bytes, "utf-8")
+			// Un índice de mapas del sitio: el de noticias que contiene
+			if (esIndiceMapas(texto)) return Respuesta(leer(descargarTexto(mapaDeNoticias(texto, url) ?: error("Sin mapa de noticias")), url), null, null)
 			return Respuesta(leer(texto, url), c.getHeaderField("ETag"), c.getHeaderField("Last-Modified"))
 		} finally {
 			c.disconnect()
@@ -103,8 +119,12 @@ object RssLector {
 		val t = texto.trimStart('﻿', ' ', '\n', '\r', '\t')
 		if (t.startsWith("{")) return leerJson(JSONObject(t), base)
 		val doc = Jsoup.parse(t, base, Parser.xmlParser())
-		val raiz = doc.children().firstOrNull { nombre(it) in setOf("rss", "feed", "rdf") } ?: error("No es una fuente RSS, Atom ni JSON")
-		return if (nombre(raiz) == "feed") leerAtom(raiz, base) else leerRss(raiz, base)
+		val raiz = doc.children().firstOrNull { nombre(it) in setOf("rss", "feed", "rdf", "urlset") } ?: error("No es una fuente RSS, Atom ni JSON")
+		return when (nombre(raiz)) {
+			"feed" -> leerAtom(raiz, base)
+			"urlset" -> leerMapa(raiz, base)
+			else -> leerRss(raiz, base)
+		}
 	}
 
 	/** Es una fuente si se puede leer como tal. */
@@ -211,12 +231,111 @@ object RssLector {
 		if (raiz.trimEnd('/') != url.trimEnd('/')) {
 			runCatching { descargarTexto(raiz) }.getOrNull()?.let { t -> anunciadasEn(Jsoup.parse(t, raiz), raiz).takeIf { it.isNotEmpty() }?.let { return it } }
 		}
-		for (ruta in listOf("/feed", "/rss", "/feed.xml", "/rss.xml", "/atom.xml", "/index.xml", "/index.rss", "/feeds/posts/default", "/?feed=rss2", "/feed/", "/rss/")) {
+		for (ruta in RUTAS) {
 			val prueba = raiz + ruta
 			val ok = runCatching { esFuente(descargarTexto(prueba)) }.getOrDefault(false)
 			if (ok) return listOf(doc.title().ifBlank { prueba } to prueba)
 		}
+		// Sin RSS: el mapa de noticias del sitio (el que leen los buscadores; casi todos los periódicos lo tienen)
+		mapaDelSitio(raiz)?.let { mapa -> return listOf(doc.title().ifBlank { raiz } to mapa) }
+		// Y si tampoco, los artículos que enlaza la página (se vuelve a mirar en cada actualización)
+		if (paginaComoCanal(doc, url).elementos.size >= 5) return listOf(doc.title().ifBlank { url } to "$url#$MARCA_PAGINA")
 		return emptyList()
+	}
+
+	/** Rutas habituales de las fuentes, también las de Arc Publishing (muchos periódicos latinoamericanos) y WordPress. */
+	private val RUTAS = listOf(
+		"/feed", "/rss", "/feed.xml", "/rss.xml", "/atom.xml", "/index.xml", "/index.rss", "/feeds/posts/default", "/?feed=rss2", "/feed/", "/rss/",
+		"/arc/outboundfeeds/rss/?outputType=xml", "/arc/outboundfeeds/rss/", "/rss/feed.xml", "/feed/rss", "/feeds/all.atom.xml", "/rss/portada.xml",
+	)
+
+	private fun esIndiceMapas(texto: String) = texto.trimStart().let { t -> t.startsWith("<") && t.take(600).contains("<sitemapindex") }
+
+	/** De un índice de mapas del sitio, el de noticias (o el más reciente). */
+	private fun mapaDeNoticias(texto: String, base: String): String? {
+		val locs = Jsoup.parse(texto, base, Parser.xmlParser()).getAllElements().filter { nombre(it) == "loc" }.map { absoluta(base, it.text().trim()) }
+		return locs.firstOrNull { it.contains("news", true) && (it.contains("latest", true) || it.contains("noticias", true)) }
+			?: locs.firstOrNull { it.contains("news", true) || it.contains("noticias", true) }
+	}
+
+	/**
+	 * El mapa de noticias de un sitio sin RSS: los que anuncia su robots.txt y
+	 * las rutas habituales. Vale si tiene al menos 3 artículos.
+	 */
+	private fun mapaDelSitio(raiz: String): String? {
+		val anunciados = runCatching { descargarTexto("$raiz/robots.txt") }.getOrDefault("").lines()
+			.filter { it.trim().startsWith("sitemap:", true) }.map { it.trim().substringAfter(':').trim() }
+		val candidatos = (anunciados.filter { it.contains("news", true) || it.contains("noticias", true) } +
+			listOf("/sitemap-news.xml", "/news-sitemap.xml", "/sitemap_news.xml", "/sitemaps/news.xml", "/arc/outboundfeeds/sitemap-news/latest/?outputType=xml").map { raiz + it } +
+			anunciados.filter { it.contains("index", true) }).distinct().filterNot { it.substringBefore('?').endsWith(".gz", true) }
+		for (c in candidatos.take(10)) {
+			val texto = runCatching { descargarTexto(c) }.getOrNull() ?: continue
+			val mapa = if (esIndiceMapas(texto)) mapaDeNoticias(texto, c) ?: continue else c
+			val bueno = runCatching { leer(if (mapa == c) texto else descargarTexto(mapa), mapa).elementos.size >= 3 }.getOrDefault(false)
+			if (bueno) return mapa
+		}
+		return null
+	}
+
+	/**
+	 * Mapa del sitio (sitemap) como fuente: cada dirección es un artículo, con el
+	 * título y la fecha de Google News si los trae (si no, el título sale de la
+	 * dirección). Los más recientes primero.
+	 */
+	private fun leerMapa(raiz: Element, base: String): Canal {
+		val elementos = hijos(raiz, "url").mapNotNull { u ->
+			val loc = hijo(u, "loc")?.text()?.trim()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+			val noticia = u.children().firstOrNull { nombre(it) == "news" }
+			val titulo = noticia?.let { hijo(it, "title")?.text()?.trim() }?.takeIf { it.isNotBlank() }
+				?: u.children().firstOrNull { nombre(it) == "image" }?.let { hijo(it, "title")?.text()?.trim() }?.takeIf { it.isNotBlank() }
+				?: tituloDeDireccion(loc) ?: return@mapNotNull null
+			val fecha = fecha(noticia?.let { hijo(it, "publication_date")?.text() } ?: hijo(u, "lastmod")?.text().orEmpty())
+			val enlace = absoluta(base, loc)
+			Elemento(enlace, textoPlano(titulo), enlace, "", fecha, "", "", "", "", "")
+		}.sortedByDescending { it.fecha }.take(100)
+		val sitio = runCatching { URL(URL(base), "/").toString() }.getOrDefault(base)
+		val publicacion = raiz.getAllElements().firstOrNull { nombre(it) == "publication" }?.let { p -> hijo(p, "name")?.text()?.trim() }
+		val nombreSitio = publicacion?.takeIf { it.isNotBlank() } ?: runCatching { URL(base).host.removePrefix("www.") }.getOrDefault(base)
+		val idioma = raiz.getAllElements().firstOrNull { nombre(it) == "language" }?.text()?.trim().orEmpty()
+		return Canal(nombreSitio, sitio, elementos, idioma)
+	}
+
+	/** «/2026/12/1/detienen-a-ex-primera-dama-384665.html» → «Detienen a ex primera dama». */
+	private fun tituloDeDireccion(url: String): String? {
+		val ultimo = url.substringBefore('?').trimEnd('/').substringAfterLast('/').substringBeforeLast('.')
+		val palabras = ultimo.split('-', '_').filter { it.isNotBlank() && !it.all(Char::isDigit) }
+		if (palabras.size < 3) return null
+		return palabras.joinToString(" ").replaceFirstChar { it.uppercase() }
+	}
+
+	/**
+	 * Web sin RSS ni mapa: los artículos que enlaza su portada. Se quedan los
+	 * enlaces del mismo sitio con un texto de titular (ni menús ni pie), que
+	 * parecen de un artículo (con fecha, número o varias palabras en la dirección).
+	 */
+	fun paginaComoCanal(doc: org.jsoup.nodes.Document, url: String): Canal {
+		val host = runCatching { URL(url).host.removePrefix("www.").lowercase() }.getOrDefault("")
+		val portada = runCatching { URL(url).path.trimEnd('/') }.getOrDefault("")
+		fun enMenu(e: Element): Boolean = e.parents().any { p ->
+			val t = p.tagName().lowercase()
+			val marca = (p.id() + " " + p.className()).lowercase()
+			t == "nav" || t == "footer" || t == "header" || t == "aside" || Regex("menu|navbar|footer|breadcrumb|cookie|social|share").containsMatchIn(marca)
+		}
+		val vistos = HashSet<String>()
+		val elementos = doc.select("a[href]").mapNotNull { a ->
+			val href = a.absUrl("href").substringBefore('#')
+			val u = runCatching { URL(href) }.getOrNull() ?: return@mapNotNull null
+			if (host.isBlank() || !u.host.lowercase().removePrefix("www.").endsWith(host)) return@mapNotNull null
+			val ruta = u.path.trimEnd('/')
+			if (ruta.isBlank() || ruta == portada) return@mapNotNull null
+			val pareceArticulo = (ruta.count { it == '/' } >= 2 && ruta.contains('-')) || Regex("\\d{4,}").containsMatchIn(ruta) || ruta.count { it == '-' } >= 4
+			if (!pareceArticulo) return@mapNotNull null
+			val titulo = a.select("h1,h2,h3,h4").text().ifBlank { a.text() }.ifBlank { a.attr("title") }.trim().replace(Regex("\\s+"), " ")
+			if (titulo.length !in 25..300 || enMenu(a)) return@mapNotNull null
+			if (!vistos.add(href.substringBefore('?'))) return@mapNotNull null
+			Elemento(href, titulo, href, "", 0L, "", "", "", "", "")
+		}.take(60)
+		return Canal(doc.title().trim().ifBlank { host }, url, elementos)
 	}
 
 	/**

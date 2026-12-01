@@ -3,6 +3,18 @@ El texto de la versión que se publica se muestra en la app al ofrecer la actual
 Para una versión nueva: sube versionCode y versionName en app\build.gradle.kts,
 añade aquí su sección y usa la opción 8 de compilar.bat.
 
+== 1.0.16
+- Catálogos OPDS completos, versiones 1.2 y 2.0: puedes añadir cualquier catálogo OPDS con su dirección y, si lo pide, tu usuario y contraseña (también escritos en la dirección). Si pones la portada de tu servidor, la app encuentra sola su catálogo (Calibre, Calibre-Web, Kavita, Komga, COPS, Stump, Grimmory…).
+- Entrar con tu cuenta en los catálogos que lo piden: usuario y contraseña con HTTP Basic y Digest (el servidor de Calibre), y catálogos con permiso propio OAuth, con los nombres de campo, la explicación y los enlaces para crear una cuenta o pedir ayuda que dé cada catálogo. Puedes recordarlos en el móvil o solo hasta cerrar la app, y Cerrar la sesión cuando quieras.
+- Dentro de un catálogo: grupos con encabezado y Ver todo, filtros y órdenes (idioma, tema, formato…) con cuántos libros hay, atajos (novedades, más populares, destacados, recomendados, tu estantería con tus préstamos, suscripciones), primera, anterior y última página, búsqueda avanzada por título y autor, y Descargar todos los libros de una lista.
+- Ficha completa de cada libro (autoría, traducción, narración, serie, editorial, idioma, páginas o duración, temas, derechos y cómo conseguirlo) y botón según el libro: Descargar y leer, Abrir si ya lo tienes, Pedir prestado y leer, Leer una muestra, Otro formato, Más de este autor, relacionados, Comprar en la web y Descargar las páginas de los cómics por streaming (OPDS-PSE). Los libros con DRM se avisan y no se descargan.
+- Buscar en todos tus catálogos a la vez, con los resultados por catálogo, y Catálogos sugeridos: catálogos públicos y legales comprobados, como textos.info, Open Library, la Biblioteca Anarquista, Fireside Folio o Wikisource, que se añaden con un toque. También se abren los registros de catálogos de OPDS 2.
+- Noticias: las webs sin RSS ya se pueden seguir. La app prueba más rutas (también las de los periódicos que usan Arc, como Levelup), usa el mapa de noticias de la web (como en Proceso) y, si no hay nada, sigue los artículos que enlaza su portada.
+- Google Noticias: al abrir un artículo de sus fuentes ya no sale la lista de enlaces de Google, sino el artículo completo del periódico.
+- Leer un enlace en la app: en un artículo o un libro, cada enlace a una web tiene la acción Leer en la app, que trae el texto de la página y lo abre en el lector. En Ajustes, Navegación y TalkBack eliges qué hace el enlace al tocarlo: preguntar, leerlo aquí o abrirlo en el navegador.
+- Podcasts: subtítulos en directo en los episodios con transcripción (reproductor, Más opciones). Cada frase aparece según suena y TalkBack la lee, para seguir, por ejemplo, un podcast en otro idioma.
+- Al retomar la lectura con la app cerrada, el aviso «Retomando la lectura» ya no se queda en la barra de notificaciones si no llega a empezar.
+
 == 1.0.15
 - Seguir leyendo con la app cerrada: el botón de reproducir de los auriculares o del Bluetooth, el gesto de reproducir de TalkBack o de Jieshuo y los controles multimedia del sistema retoman el último libro leído en voz alta donde se quedó, aunque hayas quitado la app de recientes, sin abrirla.
 - Acelerar el sonido en la app (Ajustes, General, Lectura en voz alta): la velocidad la pone la app al sonido, sin cambiar el tono, en lugar de pedírsela a la voz. Para las voces que no se aceleran lo bastante porque su motor tiene un tope: así sube con cualquier voz.

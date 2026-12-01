@@ -767,7 +767,7 @@
 	</plurals>
 	<string name="catalogos">Catálogos de libros (OPDS)</string>
 	<string name="noticias">Noticias</string>
-	<string name="fuentes_opds_ayuda">Catálogos de libros gratuitos o de tu servidor (Calibre-Web, COPS del Synology). Añade otro con el botón Añadir catálogo.</string>
+	<string name="fuentes_opds_ayuda">Catálogos de libros OPDS gratuitos o de tu servidor (Calibre, Calibre-Web, Kavita, Komga, COPS…). Añade el que quieras con Añadir catálogo, elige uno de Catálogos sugeridos o busca en todos a la vez.</string>
 	<string name="fuentes_rss_ayuda">Periódicos y blogs. Añade cualquier dirección RSS o Atom con el botón Añadir.</string>
 	<string name="anadir_fuente">Añadir</string>
 	<string name="editar_fuente">Editar</string>

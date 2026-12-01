@@ -25,4 +25,8 @@
 	<string name="audio_pospuesto_cancelado">Snoozed alarm cancelled</string>
 	<!-- Radio: channel for notices of recordings that fail -->
 	<string name="audio_canal_grabacion_avisos">Recording notices</string>
+	<string name="pod_subtitulos">Live captions</string>
+	<string name="pod_subtitulos_esperando">Captions: waiting for the first sentence…</string>
+	<string name="pod_subtitulos_activados">Captions on: TalkBack reads each sentence as it plays.</string>
+	<string name="pod_subtitulos_desactivados">Captions off.</string>
 </resources>

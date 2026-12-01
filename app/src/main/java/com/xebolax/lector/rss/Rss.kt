@@ -272,6 +272,8 @@ object Rss {
 		if (a.completo || a.enlace.isBlank() || a.esPodcast && a.contenido.length > 100) return false
 		// Un vídeo de YouTube no tiene más texto en su página que la descripción que ya trae la fuente
 		if (Regex("""(?i)^https?://(www\.|m\.)?(youtube\.com/(watch|shorts|live)|youtu\.be/)""").containsMatchIn(a.enlace)) return false
+		// Google Noticias solo trae enlaces: siempre se busca el artículo en el periódico
+		if (GoogleNoticias.esEnlace(a.enlace)) return true
 		val siempre = f?.textoCompleto == true || prefs(c).getBoolean("rss_texto_completo", false)
 		return siempre || Jsoup.parse(a.contenido).text().length < 500
 	}
@@ -316,7 +318,14 @@ object Rss {
 			.filter { !it.completo && it.enlace.isNotBlank() && !it.esPodcast && (todas || fuentes[it.fuente]?.textoCompleto == true) }
 			.filter { Jsoup.parse(it.contenido).text().length < 600 }
 			.take(15)
-			.forEach { runCatching { completar(c, it) } }
+			.forEach {
+				try {
+					completar(c, it)
+				} catch (e: kotlinx.coroutines.CancellationException) {
+					throw e
+				} catch (_: Exception) {
+				}
+			}
 	}
 
 	private fun normal(s: String) = java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD)

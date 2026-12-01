@@ -77,6 +77,11 @@ class ReproductorActivity : AppCompatActivity() {
 	private val principal = Handler(Looper.getMainLooper())
 	private var ultimoTextoBloque = -1
 
+	/** Subtítulos del episodio (de su transcripción): (ms, texto), y el que se ve. */
+	private var subtitulos: List<Pair<Long, String>> = emptyList()
+	private var ultimoSubtitulo = -1
+	private val subtitulosActivos get() = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).getBoolean("pod_subtitulos", false)
+
 	private val oyente = ControlAudio.Oyente { principal.post { actualizar() } }
 
 	private val refresco = object : Runnable {
@@ -172,7 +177,51 @@ class ReproductorActivity : AppCompatActivity() {
 			actualizarUnidad()
 			actualizar()
 			if (nuevo) ControlAudio.reproducir()
+			if (subtitulosActivos) cargarSubtitulos(avisarSiNo = false)
 		}
+	}
+
+	/**
+	 * Subtítulos en directo: las frases de la transcripción del episodio según
+	 * suenan, en un recuadro que TalkBack lee al cambiar (y la línea braille
+	 * muestra). Pensado para seguir un podcast en otro idioma leyendo lo que se dice.
+	 */
+	private fun cargarSubtitulos(avisarSiNo: Boolean) {
+		quitarSubtitulos()
+		val e = episodio() ?: return
+		if (e.transcripcion.isBlank()) {
+			if (avisarSiNo) avisar(getString(R.string.pod_sin_transcripcion))
+			return
+		}
+		lifecycleScope.launch {
+			val lista = try {
+				com.xebolax.lector.podcast.Podcasts.subtitulos(e)
+			} catch (ex: kotlinx.coroutines.CancellationException) {
+				throw ex
+			} catch (ex: Exception) {
+				emptyList()
+			}
+			// Mientras se cargaban, se quitaron o cambió el episodio: no se ponen
+			if (!subtitulosActivos || episodio()?.id != e.id) return@launch
+			if (lista.isEmpty()) {
+				if (avisarSiNo) avisar(getString(R.string.pod_sin_transcripcion))
+				return@launch
+			}
+			subtitulos = lista
+			ultimoSubtitulo = -1
+			b.subtitulo.isVisible = true
+			b.subtitulo.text = getString(R.string.pod_subtitulos_esperando)
+			// Cada subtítulo nuevo se anuncia sin mover el foco
+			b.subtitulo.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
+			actualizar()
+		}
+	}
+
+	private fun quitarSubtitulos() {
+		subtitulos = emptyList()
+		ultimoSubtitulo = -1
+		b.subtitulo.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_NONE
+		b.subtitulo.isVisible = false
 	}
 
 	private fun preparar(l: Libro, audio: LibroAudio) {
@@ -411,6 +460,9 @@ class ReproductorActivity : AppCompatActivity() {
 			b.autor.isVisible = ext.autor.isNotBlank()
 			avisar(ext.titulo, mostrar = false)
 			invalidateOptionsMenu()
+			// Los subtítulos son los de este episodio
+			quitarSubtitulos()
+			if (subtitulosActivos) cargarSubtitulos(avisarSiNo = false)
 		}
 		// Los capítulos incrustados del episodio llegan un poco después
 		if ((libroDb?.id ?: 0) < 0 && ControlAudio.idLibro == libroDb?.id && ControlAudio.libro != null && ControlAudio.libro !== libro) {
@@ -479,6 +531,14 @@ class ReproductorActivity : AppCompatActivity() {
 			minutos < 0 -> getString(R.string.temporizador_queda, nombreTemporizador(minutos))
 			else -> getString(R.string.temporizador)
 		})
+		// Subtítulos en directo: solo cambia el texto (y TalkBack lo lee) al llegar a otra frase
+		if (subtitulos.isNotEmpty()) {
+			val i = subtitulos.indexOfLast { it.first <= ms }
+			if (i >= 0 && i != ultimoSubtitulo) {
+				ultimoSubtitulo = i
+				b.subtitulo.text = subtitulos[i].second
+			}
+		}
 		// Texto sincronizado (DAISY)
 		l.texto?.let { doc ->
 			val frase = l.fraseEn(pista, ms)
@@ -701,7 +761,10 @@ class ReproductorActivity : AppCompatActivity() {
 		// Episodio de podcast: sus notas, su transcripción y pasar al siguiente de la cola
 		episodio()?.let { e ->
 			menu.add(Menu.NONE, 101, 1, R.string.pod_notas)
-			if (e.transcripcion.isNotBlank()) menu.add(Menu.NONE, 102, 2, R.string.pod_transcripcion)
+			if (e.transcripcion.isNotBlank()) {
+				menu.add(Menu.NONE, 102, 2, R.string.pod_transcripcion)
+				menu.add(Menu.NONE, 104, 2, R.string.pod_subtitulos).setCheckable(true).isChecked = subtitulosActivos
+			}
 			menu.add(Menu.NONE, 103, 3, R.string.pod_terminar_siguiente)
 		}
 		return true
@@ -745,6 +808,18 @@ class ReproductorActivity : AppCompatActivity() {
 							com.xebolax.lector.podcast.Podcasts.abrirTexto(this@ReproductorActivity, "transcripcion_${e.id}", getString(R.string.pod_transcripcion_de, e.titulo), t.html, bloque)
 						}
 						.onFailure { avisar(getString(R.string.pod_sin_transcripcion)) }
+				}
+			}
+			104 -> {
+				val si = !subtitulosActivos
+				item.isChecked = si
+				androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).edit().putBoolean("pod_subtitulos", si).apply()
+				if (si) {
+					avisar(getString(R.string.pod_subtitulos_activados))
+					cargarSubtitulos(avisarSiNo = true)
+				} else {
+					quitarSubtitulos()
+					avisar(getString(R.string.pod_subtitulos_desactivados))
 				}
 			}
 			103 -> episodio()?.let { e ->

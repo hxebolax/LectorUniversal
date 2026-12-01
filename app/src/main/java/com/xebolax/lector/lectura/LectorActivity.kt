@@ -734,12 +734,46 @@ class LectorActivity : AppCompatActivity(), AdaptadorBloques.Oyente {
 			val e = db.episodio(id) ?: return
 			db.guardarPosicion(e.id, ms, e.duracion)
 			lifecycleScope.launch { com.xebolax.lector.podcast.Podcasts.escuchar(this@LectorActivity, e.copy(posicion = ms, estado = if (e.terminado) 0 else e.estado)) }
+		} else if (enlace.destino.startsWith("http://", true) || enlace.destino.startsWith("https://", true)) {
+			val texto = d.bloques.getOrNull(bloque)?.texto?.let { t -> runCatching { t.substring(enlace.inicio, enlace.fin) }.getOrNull() }.orEmpty()
+			abrirWeb(enlace.destino, texto)
 		} else {
 			try {
 				startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(enlace.destino)))
 			} catch (_: ActivityNotFoundException) {
 				avisar(getString(R.string.sin_app_enlace))
 			}
+		}
+	}
+
+	/**
+	 * Un enlace a una web: leerlo aquí (el texto de la página, como un artículo:
+	 * para seguir una noticia enlazada sin salir de la app), abrirlo en el
+	 * navegador o preguntar (Ajustes, Navegación, «Al abrir un enlace a una web»).
+	 */
+	private fun abrirWeb(url: String, texto: String) {
+		val navegador = {
+			try {
+				startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+			} catch (_: ActivityNotFoundException) {
+				avisar(getString(R.string.sin_app_enlace))
+			}
+		}
+		val aqui = {
+			LectorVoz.pausar()
+			com.xebolax.lector.rss.RssAcciones.leerEnlace(this, url)
+		}
+		when (p.enlacesWeb) {
+			"app" -> aqui()
+			"navegador" -> navegador()
+			else -> elegir(texto.ifBlank { url }.take(80), listOf(
+				getString(R.string.enlace_leer_aqui) to aqui,
+				getString(R.string.enlace_navegador) to navegador,
+				getString(R.string.enlace_copiar) to { copiar(url) },
+				getString(R.string.enlace_compartir) to {
+					startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url), getString(R.string.compartir)))
+				},
+			))
 		}
 	}
 
@@ -787,6 +821,10 @@ class LectorActivity : AppCompatActivity(), AdaptadorBloques.Oyente {
 			"enlaces" -> for (e in bl.enlaces.take(5)) {
 				val texto = bl.texto.substring(e.inicio, e.fin).take(40)
 				lista += getString(R.string.abrir_enlace_x, texto) to { alAbrirEnlace(bloque, e) }
+				// Una web: también leerla aquí sin pasar por el menú (pedido en el foro)
+				if (e.destino.startsWith("http://", true) || e.destino.startsWith("https://", true)) {
+					lista += getString(R.string.leer_enlace_x, texto) to { LectorVoz.pausar(); com.xebolax.lector.rss.RssAcciones.leerEnlace(this, e.destino) }
+				}
 			}
 			"describir" -> {
 				if (d.imagenes.containsKey(bloque)) lista += nombreDescribir(bloque) to { describirImagen(bloque) }
