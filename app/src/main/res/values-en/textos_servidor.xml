@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cliente de un servidor de biblioteca (Catálogos, Servidor de biblioteca) -->
+<resources>
+	<string name="tipo_servidor">Library server (with its account and API)</string>
+	<string name="zona_servidor">Library server</string>
+	<string name="srv_detalle">Library server, %1$s</string>
+	<string name="srv_detalle_con_cuenta">Library server, %1$s, with your account</string>
+	<string name="srv_correo">Email</string>
+	<string name="srv_correo_opcional">Email (to sign in)</string>
+	<string name="srv_entrar_explicacion">Type the email and password of your account on %1$s. The password is not stored: only the session codes the server gives, encrypted on this phone.</string>
+	<string name="srv_falta_correo">Type the email</string>
+	<string name="srv_falta_clave">Type the password</string>
+	<string name="srv_datos_no_validos">The server did not accept the email or password. Check them: each failed attempt counts, and after several in a row the server makes you wait or locks the account.</string>
+	<string name="srv_no_se_pudo_entrar">Could not sign in to the server.</string>
+	<string name="srv_sin_conexion">No connection, or the server cannot be found.</string>
+	<string name="srv_dentro">Signed in to %1$s</string>
+	<string name="srv_sin_cifrar_titulo">Unencrypted connection</string>
+	<string name="srv_sin_cifrar">The address of %1$s starts with http://: the connection is not encrypted and your password would travel unprotected. Send it anyway?</string>
+	<string name="srv_sin_cifrar_si">Send it</string>
+	<string name="srv_sin_cifrar_corto">the password would travel unencrypted and that was not accepted</string>
+	<string name="srv_espera">The server asks you to wait a little before continuing.</string>
+	<string name="srv_mantenimiento">The server is under maintenance.</string>
+	<string name="srv_volver_a_probar">You can try again in %1$s.</string>
+	<string name="srv_no_esta">That is no longer on the server.</string>
+	<string name="srv_prohibido">The server does not allow that.</string>
+	<string name="srv_politica">There is a new privacy policy. Accept it on the server website to continue.</string>
+	<string name="srv_abrir_web">Open the server website</string>
+	<string name="srv_no_se_pudo_abrir">Could not open this on the server.</string>
+	<string name="srv_no_se_pudo">The server could not do it.</string>
+	<string name="srv_no_se_pudo_descargar">Could not download the book.</string>
+	<string name="srv_version_nueva">This server uses a newer version of its connection: some features may be missing in the app.</string>
+	<string name="srv_con_la_cuenta">Signed in as %1$s</string>
+	<string name="srv_limite_descargas">Daily download limit: %1$d</string>
+	<string name="srv_inicio">Server home</string>
+	<string name="srv_novedades">New arrivals</string>
+	<string name="srv_mas_descargados">Most downloaded</string>
+	<string name="srv_recomendados">Recommended by readers</string>
+	<string name="srv_recomiendame">Recommend me something</string>
+	<string name="srv_generos">Genres</string>
+	<string name="srv_autores">Authors</string>
+	<string name="srv_series">Series</string>
+	<string name="srv_quiero_leer">Want to read</string>
+	<string name="srv_leidos">Read</string>
+	<string name="srv_seguimiento">Series and authors you follow</string>
+	<string name="srv_peticiones">Requests</string>
+	<string name="srv_resueltas">Fulfilled requests</string>
+	<string name="srv_contacto">Write to the library</string>
+	<string name="srv_pagina_de">%1$s, page %2$d of %3$d</string>
+	<string name="srv_pagina_n_de">Page %1$d of %2$d</string>
+	<string name="srv_descargar_todo">Download all</string>
+	<string name="srv_descargar_todo_seguro">%1$s. It counts as one download per book. Download them to your library?</string>
+	<string name="srv_por_ciento">%1$d %%</string>
+	<string name="srv_serie_entera">The whole series</string>
+	<string name="srv_y">%1$s and %2$s</string>
+	<string name="srv_de">by %1$s</string>
+	<string name="srv_nuevo">New: %1$s</string>
+	<string name="srv_leer_sinopsis">Read the synopsis</string>
+	<string name="srv_ir_serie">Go to the series: %1$s</string>
+	<string name="srv_otra_edicion">Another edition: %1$s</string>
+	<string name="srv_autor">Author: %1$s</string>
+	<string name="srv_serie">Series: %1$s</string>
+	<string name="srv_grupo">Group: %1$s</string>
+	<string name="srv_subserie">Subseries: %1$s</string>
+	<string name="srv_coleccion">Collection: %1$s</string>
+	<string name="srv_genero">Genre: %1$s</string>
+	<string name="srv_idiomas">Language: %1$s</string>
+	<string name="srv_paginas">Pages: %1$s</string>
+	<string name="srv_modificado">Modified: %1$s</string>
+	<string name="srv_version">Version: %1$s</string>
+	<string name="srv_alta">In the library since: %1$s</string>
+	<string name="srv_estado_quiero_leer">In your Want to read list (%1$s)</string>
+	<string name="srv_estado_quiero_leer_solo">In your Want to read list</string>
+	<string name="srv_estado_leido">In your Read list (%1$s)</string>
+	<string name="srv_estado_leido_solo">In your Read list</string>
+	<string name="srv_sinopsis">Synopsis</string>
+	<string name="srv_acciones">What you can do</string>
+	<string name="srv_descargar_formato">Download %1$s, %2$s</string>
+	<string name="srv_kindle">Send to Kindle</string>
+	<string name="srv_kindle_no">Send to Kindle: %1$s</string>
+	<string name="srv_enviando_kindle">Sending to Kindle… It may take as long as the email does.</string>
+	<string name="srv_kindle_fallo">Could not send to Kindle.</string>
+	<string name="srv_recomendar">Recommend</string>
+	<string name="srv_tu_nota">Your note: %1$s</string>
+	<string name="srv_anadir_nota">Add a note</string>
+	<string name="srv_editar_nota">Edit the note</string>
+	<string name="srv_eliminar_nota">Delete the note</string>
+	<string name="srv_eliminar_nota_seguro">Delete your note on this book?</string>
+	<string name="srv_comentar">Write a comment</string>
+	<string name="srv_editar_comentario">Edit your comment</string>
+	<string name="srv_comentarios">Comments</string>
+	<string name="srv_eliminar_comentario">Delete the comment</string>
+	<string name="srv_eliminar_comentario_seguro">Delete this comment?</string>
+	<string name="srv_reportar">Report a problem with the book</string>
+	<string name="srv_enviar">Send</string>
+	<string name="srv_enviando">Sending…</string>
+	<string name="srv_revisa_campo">Check this field</string>
+	<string name="srv_libro">Book</string>
+	<string name="srv_buscar_en">Search in</string>
+	<string name="srv_ordenar">Sort</string>
+	<string name="srv_otros">Others</string>
+	<string name="srv_cuantos">How many: %1$d</string>
+	<string name="srv_cuantos_titulo">How many books to recommend</string>
+	<string name="srv_pedir_libro">Request a book</string>
+	<string name="srv_nota_peticion">Note for whoever looks for it (optional)</string>
+	<string name="srv_avisar_correo">Email me when it is available</string>
+	<string name="srv_seguir">Follow the request</string>
+	<string name="srv_dejar_seguir">Stop following the request</string>
+	<string name="srv_seguir_esta">Follow: %1$s</string>
+	<string name="srv_retirar">Withdraw the request</string>
+	<string name="srv_retirar_seguro">Withdraw your request?</string>
+	<string name="srv_ver_libro">See the book: %1$s</string>
+	<string name="srv_ver">See</string>
+	<string name="srv_ya_pedido">It may already be in the library or someone may have requested it.</string>
+	<string name="srv_salir_seguro">Sign out of %1$s? This phone will be disconnected and you will have to sign in again.</string>
+	<string-array name="srv_buscar_en">
+		<item>General</item>
+		<item>Title</item>
+		<item>Author</item>
+		<item>Series</item>
+		<item>Synopsis</item>
+		<item>Everything</item>
+	</string-array>
+	<string-array name="srv_ordenes">
+		<item>By title</item>
+		<item>Most recent</item>
+		<item>Most downloaded</item>
+		<item>Most recommended</item>
+	</string-array>
+	<string-array name="srv_motivos">
+		<item>A suggestion</item>
+		<item>Report a problem</item>
+	</string-array>
+	<plurals name="srv_libros_anadidos">
+		<item quantity="one">%d book added to your library.</item>
+		<item quantity="other">%d books added to your library.</item>
+	</plurals>
+	<plurals name="srv_n_comentarios">
+		<item quantity="one">%d comment</item>
+		<item quantity="other">%d comments</item>
+	</plurals>
+</resources>

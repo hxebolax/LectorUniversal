@@ -313,6 +313,11 @@
 			android:exported="false"
 			android:windowSoftInputMode="adjustResize" />
 		<activity
+			android:name=".servidor.ServidorActivity"
+			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
+			android:exported="false"
+			android:windowSoftInputMode="adjustResize" />
+		<activity
 			android:name=".catalogo.EntrarOpdsActivity"
 			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
 			android:exported="false"

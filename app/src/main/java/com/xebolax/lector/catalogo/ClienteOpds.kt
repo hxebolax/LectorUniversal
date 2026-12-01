@@ -28,14 +28,26 @@ import java.security.SecureRandom
 object ClienteOpds {
 
 	/** Cómo entrar en un catálogo. origen: la dirección del catálogo (los datos solo van a ese servidor). */
-	class Sesion(val origen: String, val usuario: String = "", val clave: String = "", val token: String = "") {
+	class Sesion(
+		val origen: String, val usuario: String = "", val clave: String = "", val token: String = "",
+		/** La persona aceptó mandar la contraseña sin cifrar (http) a este catálogo. */
+		val sinCifrarPermitido: Boolean = false,
+	) {
 		val vacia: Boolean get() = usuario.isBlank() && token.isBlank()
 	}
 
-	/** Hay que entrar: con el documento de autenticación del catálogo, si lo tiene. fallo: los datos dados no valen. */
-	class NecesitaEntrar(val documento: Opds.Autenticacion?, val fallo: Boolean, val url: String) : Exception("401")
+	/**
+	 * Hay que entrar: con el documento de autenticación del catálogo, si lo
+	 * tiene. fallo: los datos dados no valen. texto: lo que dice el servidor
+	 * (texto corto, nunca una página HTML).
+	 */
+	open class NecesitaEntrar(val documento: Opds.Autenticacion?, val fallo: Boolean, val url: String, val texto: String? = null) : Exception("401")
 
-	class ErrorHttp(val codigo: Int, val url: String) : Exception("HTTP $codigo")
+	/** El catálogo pide la contraseña con HTTP Basic y la conexión no está cifrada: antes hay que preguntar. */
+	class SinCifrar(url: String) : NecesitaEntrar(null, false, url)
+
+	/** texto: lo que dice el servidor (corto, nunca HTML); hasta: con 429 o 503, cuándo se puede volver a pedir (ms). */
+	class ErrorHttp(val codigo: Int, val url: String, val texto: String? = null, val hasta: Long = 0) : Exception("HTTP $codigo")
 
 	class Respuesta(val texto: String, val tipo: String, val url: String)
 
@@ -47,8 +59,29 @@ object ClienteOpds {
 	/** Retos Digest por servidor y zona, para no pedir dos veces cada lista. */
 	private val retos = java.util.concurrent.ConcurrentHashMap<String, Reto>()
 
-	/** Servidores sin cifrar que piden HTTP Basic: a esos se les manda la contraseña sin esperar a que la pidan. */
+	/** Servidores que piden HTTP Basic: a esos se les manda la contraseña sin esperar a que la pidan otra vez. */
 	private val basicas = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+	/** Con 429 o 503 no se pide nada a ese servidor hasta pasado Retry-After: (código, texto, hasta). */
+	private val esperas = java.util.concurrent.ConcurrentHashMap<String, Triple<Int, String?, Long>>()
+
+	/**
+	 * Los esquemas de autenticación de las cabeceras WWW-Authenticate, sin
+	 * dejarse engañar por lo que va entre comillas (un realm="Basic…").
+	 */
+	fun esquemas(cabeceras: List<String>): Set<String> = cabeceras.flatMap { c ->
+		c.replace(Regex(""""(?:[^"\\]|\\.)*""""), "\"\"").split(',').mapNotNull { parte ->
+			val ficha = parte.trim().substringBefore(' ')
+			if (ficha.isBlank() || ficha.contains('=')) null else ficha.lowercase()
+		}
+	}.toSet()
+
+	/** El texto corto que manda el servidor (text/plain en UTF-8, hasta 500 caracteres); nunca una página HTML. */
+	private fun textoDeError(c: HttpURLConnection): String? = runCatching {
+		if (!c.contentType.orEmpty().lowercase().startsWith("text/plain")) return@runCatching null
+		val bytes = c.errorStream?.use { e -> val b = ByteArray(2048); val n = e.read(b); b.copyOf(maxOf(n, 0)) } ?: return@runCatching null
+		String(bytes, Charsets.UTF_8).trim().takeIf { it.isNotEmpty() && it.length <= 500 && !it.startsWith("<") }
+	}.getOrNull()
 
 	fun texto(url: String, sesion: Sesion?): Respuesta = abrir(url, sesion).let { (c, final) ->
 		try {
@@ -116,6 +149,10 @@ object ClienteOpds {
 		var intentos = 0
 		while (intentos++ < 10) {
 			val aqui = URL(actual)
+			// El servidor pidió esperar (429 o 503): nada hasta entonces
+			esperas[clave(aqui)]?.let { (codigo, texto, hasta) ->
+				if (System.currentTimeMillis() < hasta) throw ErrorHttp(codigo, actual, texto, hasta) else esperas.remove(clave(aqui))
+			}
 			val c = aqui.openConnection() as HttpURLConnection
 			c.connectTimeout = 20_000
 			c.readTimeout = 60_000
@@ -131,9 +168,11 @@ object ClienteOpds {
 				when {
 					s.token.isNotBlank() -> c.setRequestProperty("Authorization", "Bearer ${s.token}")
 					reto != null -> c.setRequestProperty("Authorization", reto.cabecera("GET", rutaDe(aqui), s.usuario, s.clave))
-					// Con https (o si ese servidor ya pidió Basic) va directamente; sin cifrar, solo si lo pide (podría ser Digest)
-					aqui.protocol == "https" || clave(aqui) in basicas -> {
-						c.setRequestProperty("Authorization", "Basic " + Base64.encodeToString("${s.usuario}:${s.clave}".toByteArray(), Base64.NO_WRAP))
+					// Basic solo cuando el servidor la ha pedido (primero se pregunta sin datos: puede preferir Digest),
+					// y sin cifrar solo si la persona lo ha aceptado. Usuario y contraseña en UTF-8
+					// (sin cifrar y sin permiso, no se manda nada: si el servidor pide Basic, se pregunta antes)
+					clave(aqui) in basicas && (aqui.protocol == "https" || s.sinCifrarPermitido) -> {
+						c.setRequestProperty("Authorization", "Basic " + Base64.encodeToString("${s.usuario}:${s.clave}".toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
 						basicaEnviada = true
 					}
 				}
@@ -154,8 +193,11 @@ object ClienteOpds {
 				continue
 			}
 			if (codigo == 401) {
-				val retosCabecera = c.headerFields.entries.filter { it.key.equals("WWW-Authenticate", true) }.flatMap { it.value }
-				val digest = retosCabecera.firstOrNull { it.trimStart().startsWith("Digest", true) }
+				val retosCabecera = c.headerFields.entries.filter { it.key?.equals("WWW-Authenticate", true) == true }.flatMap { it.value }
+				val ofrecidos = esquemas(retosCabecera)
+				// Si ofrece Digest y Basic, se usa Digest (no manda la contraseña)
+				val digest = if ("digest" in ofrecidos) retosCabecera.firstOrNull { it.trimStart().startsWith("Digest", true) } ?: retosCabecera.first() else null
+				val texto = textoDeError(c)
 				// Digest: se responde al reto una vez con los datos (y se recuerda para las siguientes)
 				if (conDatos && sesion!!.token.isBlank() && digest != null && !digestProbado) {
 					Reto.leer(digest)?.let { retos[clave(aqui)] = it }
@@ -174,20 +216,31 @@ object ClienteOpds {
 				}.getOrNull()
 				c.disconnect()
 				// Sin cifrar, la contraseña solo va si el servidor la pide con HTTP Basic (en la cabecera o en su documento de autenticación)
-				val pideBasica = retosCabecera.any { it.trimStart().startsWith("Basic", true) } || documento?.elegido()?.tipo == Opds.ENTRAR_BASICA
+				val pideBasica = "basic" in ofrecidos || documento?.elegido()?.tipo == Opds.ENTRAR_BASICA
 				if (conDatos && sesion!!.token.isBlank() && !basicaEnviada && !basicaProbada && digest == null && pideBasica) {
+					// Antes de mandar la contraseña sin cifrar, se pregunta a la persona
+					if (aqui.protocol != "https" && !sesion.sinCifrarPermitido) {
+						basicas += clave(aqui)
+						throw SinCifrar(actual)
+					}
 					basicas += clave(aqui)
 					basicaProbada = true
 					continue
 				}
 				retos.remove(clave(aqui))
 				// Pide entrar otro servidor (al que redirigió el catálogo): a ese no se le mandan tus datos
-				if (!conDatos && sesion != null && !sesion.vacia) throw ErrorHttp(401, actual)
-				throw NecesitaEntrar(documento, conDatos, actual)
+				if (!conDatos && sesion != null && !sesion.vacia) throw ErrorHttp(401, actual, texto)
+				throw NecesitaEntrar(documento, conDatos, actual, texto)
 			}
 			if (codigo !in 200..299) {
+				val texto = textoDeError(c)
+				var hasta = 0L
+				if (codigo == 429 || codigo == 503) {
+					hasta = System.currentTimeMillis() + com.xebolax.lector.servidor.Interprete.esperaDe(c.getHeaderField("Retry-After"), System.currentTimeMillis())
+					esperas[clave(aqui)] = Triple(codigo, texto, hasta)
+				}
 				c.disconnect()
-				throw ErrorHttp(codigo, actual)
+				throw ErrorHttp(codigo, actual, texto, hasta)
 			}
 			return c to actual
 		}

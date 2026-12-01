@@ -43,6 +43,7 @@ import com.xebolax.lector.ui.mensaje
 import com.xebolax.lector.ui.pedirTexto
 import com.xebolax.lector.ui.sinFocoPropio
 import com.xebolax.lector.ui.tiempoHablado
+import com.xebolax.lector.servidor.entrarEnServidor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -169,7 +170,19 @@ class CatalogoFragment : Fragment() {
 	/** El catálogo como está guardado ahora (con la cuenta al día), o el mismo si no está guardado. */
 	private fun actual(f: Fuente): Fuente = CatalogosGuardados.lista(requireContext().applicationContext).firstOrNull { it.url == f.url } ?: f
 
-	private fun sesion(f: Fuente): ClienteOpds.Sesion = sesionesTemporales[f.url] ?: actual(f).sesion()
+	private fun sesion(f: Fuente): ClienteOpds.Sesion {
+		val s = sesionesTemporales[f.url] ?: actual(f).sesion()
+		return if (sinCifrarPermitido(f)) ClienteOpds.Sesion(s.origen, s.usuario, s.clave, s.token, sinCifrarPermitido = true) else s
+	}
+
+	private fun claveSinCifrar(f: Fuente) = "opds_sin_cifrar:" + f.url
+
+	private fun sinCifrarPermitido(f: Fuente) =
+		androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext()).getBoolean(claveSinCifrar(f), false)
+
+	/** El cliente de un servidor de biblioteca guardado (con sus códigos cifrados). */
+	private fun clienteServidor(f: Fuente) =
+		com.xebolax.lector.servidor.ClienteServidor(f.url, com.xebolax.lector.servidor.AlmacenCodigos(requireContext().applicationContext, f.url))
 
 	/** Guarda la cuenta de un catálogo: con «Recordar», en el catálogo guardado; si no (o no está guardado), hasta cerrar la app. */
 	private fun guardarCuenta(f: Fuente, s: ClienteOpds.Sesion, recordar: Boolean) {
@@ -183,7 +196,23 @@ class CatalogoFragment : Fragment() {
 
 	private fun cerrarSesion(f: Fuente) {
 		val c = requireContext().applicationContext
+		if (f.servidor) {
+			// Servidor de biblioteca: se le dice que salimos y se borran los códigos
+			val a = actividad ?: return
+			a.lifecycleScope.launch {
+				try {
+					a.conEspera(f.nombre, getString(R.string.espera_un_momento)) { clienteServidor(f).salir() }
+				} catch (e: CancellationException) {
+					throw e
+				} catch (_: Exception) {
+				}
+				a.avisar(getString(R.string.opds_sesion_cerrada, f.nombre))
+				if (pila.isEmpty() && _b != null) mostrarFuentes()
+			}
+			return
+		}
 		sesionesTemporales.remove(f.url)
+		androidx.preference.PreferenceManager.getDefaultSharedPreferences(c).edit().remove(claveSinCifrar(f)).apply()
 		if (CatalogosGuardados.yaEsta(c, f.url)) {
 			val guardada = actual(f)
 			CatalogosGuardados.cambiar(c, guardada, guardada.copia(usuario = "", clave = "", token = ""))
@@ -192,7 +221,8 @@ class CatalogoFragment : Fragment() {
 		if (pila.isEmpty()) mostrarFuentes()
 	}
 
-	private fun conCuenta(f: Fuente) = sesionesTemporales.containsKey(f.url) || actual(f).conCuenta
+	private fun conCuenta(f: Fuente) =
+		if (f.servidor) clienteServidor(f).conSesion else sesionesTemporales.containsKey(f.url) || actual(f).conCuenta
 
 	/**
 	 * El catálogo pide entrar: con su documento de autenticación se usan sus
@@ -202,6 +232,19 @@ class CatalogoFragment : Fragment() {
 	private fun entrar(f: Fuente, n: ClienteOpds.NecesitaEntrar, reintentar: () -> Unit) {
 		val a = actividad ?: return
 		if (!isAdded) return
+		// Va a mandar la contraseña con HTTP Basic por una conexión sin cifrar: antes se pregunta
+		if (n is ClienteOpds.SinCifrar) {
+			MaterialAlertDialogBuilder(a)
+				.setTitle(R.string.srv_sin_cifrar_titulo)
+				.setMessage(getString(R.string.srv_sin_cifrar, f.nombre))
+				.setPositiveButton(R.string.srv_sin_cifrar_si) { _, _ ->
+					androidx.preference.PreferenceManager.getDefaultSharedPreferences(a).edit().putBoolean(claveSinCifrar(f), true).apply()
+					reintentar()
+				}
+				.setNegativeButton(R.string.cancelar, null)
+				.show()
+			return
+		}
 		val doc = n.documento
 		val metodo = doc?.elegido()
 		if (metodo?.tipo == Opds.ENTRAR_OAUTH_IMPLICITA && metodo.entrar != null) {
@@ -215,7 +258,7 @@ class CatalogoFragment : Fragment() {
 		val esOauth = metodo?.tipo == Opds.ENTRAR_OAUTH_CLAVE && metodo.entrar != null
 		val c = requireContext()
 		val explicacion = TextView(c).apply {
-			text = listOf(doc?.descripcion.orEmpty(), getString(if (n.fallo) R.string.opds_datos_no_validos else R.string.opds_pide_entrar, f.nombre))
+			text = listOf(doc?.descripcion.orEmpty(), n.texto ?: getString(if (n.fallo) R.string.opds_datos_no_validos else R.string.opds_pide_entrar, f.nombre))
 				.filter { it.isNotBlank() }.joinToString("\n\n")
 			setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
 		}
@@ -303,7 +346,7 @@ class CatalogoFragment : Fragment() {
 		if (nivel == null) {
 			botones += boton(getString(R.string.anadir_catalogo)) { editarFuente(null) }
 			botones += boton(getString(R.string.opds_sugeridos)) { sugeridos() }
-			if (CatalogosGuardados.lista(requireContext()).any { !it.web }) botones += boton(getString(R.string.opds_buscar_en_todos)) { buscarEnTodos() }
+			if (CatalogosGuardados.lista(requireContext()).any { !it.web && !it.servidor }) botones += boton(getString(R.string.opds_buscar_en_todos)) { buscarEnTodos() }
 		} else {
 			botones += boton(getString(R.string.subir)) { subir() }
 			if (nivel.fuente != null && nivel.busqueda != null) botones += boton(getString(R.string.buscar)) { buscar() }
@@ -331,8 +374,8 @@ class CatalogoFragment : Fragment() {
 		refrescar(getString(R.string.fuentes_opds_ayuda), enfocarEn = enfocarEn.coerceIn(0, (filas.size - 1).coerceAtLeast(0)), enfocar = enfocar)
 	}
 
-	/** Qué es lo que se añade: se averigua al guardar, un catálogo OPDS o la web de una biblioteca. */
-	private enum class Tipo { AVERIGUAR, OPDS, WEB }
+	/** Qué es lo que se añade: se averigua al guardar, un catálogo OPDS, la web de una biblioteca o un servidor de biblioteca con su API. */
+	private enum class Tipo { AVERIGUAR, OPDS, WEB, SERVIDOR }
 
 	/**
 	 * Añadir o editar un catálogo o una biblioteca web. Si no se dice qué es,
@@ -358,15 +401,18 @@ class CatalogoFragment : Fragment() {
 		var tipo = when {
 			original == null -> Tipo.AVERIGUAR
 			original.web -> Tipo.WEB
+			original.servidor -> Tipo.SERVIDOR
 			else -> Tipo.OPDS
 		}
-		val nombresTipo = listOf(getString(R.string.tipo_averiguar), getString(R.string.tipo_opds), getString(R.string.tipo_web))
+		val nombresTipo = listOf(getString(R.string.tipo_averiguar), getString(R.string.tipo_opds), getString(R.string.tipo_web), getString(R.string.tipo_servidor))
 		val botonTipo = MaterialButton(c, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply { minHeight = dp(c, 48) }
 		fun ponerTipo() {
 			botonTipo.text = getString(R.string.etiqueta_valor, getString(R.string.tipo_catalogo), nombresTipo[tipo.ordinal])
 			// En una biblioteca web se entra en su propia página: aquí no hacen falta usuario ni contraseña
 			cUsuario.isVisible = tipo != Tipo.WEB
 			cClave.isVisible = tipo != Tipo.WEB
+			// En un servidor de biblioteca se entra con el correo (y la contraseña no se guarda)
+			cUsuario.hint = getString(if (tipo == Tipo.SERVIDOR) R.string.srv_correo_opcional else R.string.usuario_opcional)
 		}
 		ponerTipo()
 		botonTipo.setOnClickListener {
@@ -407,20 +453,30 @@ class CatalogoFragment : Fragment() {
 			val n = nombre.text.toString().trim()
 			val cuentaUsuario = usuario.text.toString().trim().ifBlank { usuarioEnUrl }
 			val cuentaClave = clave.text.toString().ifBlank { claveEnUrl }
-			fun guardar(web: Boolean, titulo: String, direccion: String) {
-				val conCuenta = !web && tipo != Tipo.WEB
+			fun guardar(final: Tipo, titulo: String, direccion: String) {
+				val web = final == Tipo.WEB
+				val esServidor = final == Tipo.SERVIDOR
+				// La contraseña de un servidor de biblioteca no se guarda (solo sus códigos, al entrar)
+				val conCuenta = final == Tipo.OPDS
 				// Si cambia la dirección o el usuario, el permiso (token) de antes ya no vale
 				val token = if (original != null && original.url == direccion && original.usuario == cuentaUsuario) original.token else ""
 				val nueva = Fuente(n.ifBlank { titulo.ifBlank { Uri.parse(direccion).host ?: direccion } }, direccion,
-					if (conCuenta) cuentaUsuario else "", if (conCuenta) cuentaClave else "", web, if (conCuenta) token else "")
+					if (conCuenta) cuentaUsuario else "", if (conCuenta) cuentaClave else "", web, if (conCuenta) token else "", esServidor)
 				CatalogosGuardados.cambiar(requireContext(), original, nueva)
 				mostrarFuentes(enfocarEn = fuentes().indexOfFirst { it.misma(nueva) })
 				if (web && original?.web != true) actividad?.mensaje(nueva.nombre, getString(R.string.biblioteca_web_anadida, nueva.nombre))
+				if (esServidor) {
+					val a = actividad ?: return
+					val abrir = { com.xebolax.lector.servidor.ServidorActivity.abrir(a, nueva.url, nueva.nombre) }
+					// Con correo y contraseña escritos, se entra ya; si no, se piden al abrirlo
+					if (cuentaUsuario.isNotBlank() && cuentaClave.isNotEmpty()) {
+						a.entrarEnServidor(clienteServidor(nueva), nueva.nombre, cuentaUsuario, cuentaClave) { abrir() }
+					} else abrir()
+				}
 			}
 			when (tipo) {
-				Tipo.OPDS -> guardar(false, "", u)
-				Tipo.WEB -> guardar(true, "", u)
-				Tipo.AVERIGUAR -> averiguarTipo(u, ClienteOpds.Sesion(u, cuentaUsuario, cuentaClave)) { web, titulo, direccion -> guardar(web, titulo, direccion) }
+				Tipo.OPDS, Tipo.WEB, Tipo.SERVIDOR -> guardar(tipo, "", u)
+				Tipo.AVERIGUAR -> averiguarTipo(u, ClienteOpds.Sesion(u, cuentaUsuario, cuentaClave)) { final, titulo, direccion -> guardar(final, titulo, direccion) }
 			}
 		}
 	}
@@ -435,13 +491,15 @@ class CatalogoFragment : Fragment() {
 	 * Calibre-Web, por ejemplo) y si ninguna lo es, biblioteca web. Si no se
 	 * puede abrir, se pregunta.
 	 */
-	private fun averiguarTipo(url: String, s: ClienteOpds.Sesion, alSaber: (web: Boolean, titulo: String, direccion: String) -> Unit) {
+	private fun averiguarTipo(url: String, s: ClienteOpds.Sesion, alSaber: (tipo: Tipo, titulo: String, direccion: String) -> Unit) {
 		val a = actividad ?: return
 		a.lifecycleScope.launch {
-			// (web, título, dirección)
-			val r: Triple<Boolean, String, String>? = try {
+			// (tipo, título, dirección)
+			val r: Triple<Tipo, String, String>? = try {
 				a.conEspera(getString(R.string.anadir_catalogo), getString(R.string.comprobando_direccion)) {
 					withContext(Dispatchers.IO) {
+						// ¿Un servidor de biblioteca con su API? Se pregunta sin mandar ningún dato
+						if (com.xebolax.lector.servidor.ClienteServidor.esServidor(url)) return@withContext Triple(Tipo.SERVIDOR, "", url)
 						fun probar(direccion: String, sesion: ClienteOpds.Sesion): Pair<Boolean, String>? = try {
 							val res = ClienteOpds.texto(direccion, sesion)
 							runCatching { Opds.leer(res.texto, res.url) }.getOrNull()?.let { true to it.titulo }
@@ -451,17 +509,27 @@ class CatalogoFragment : Fragment() {
 							true to (e.documento?.titulo.orEmpty())
 						}
 						val primero = probar(url, s) ?: return@withContext null
-						if (primero.first) return@withContext Triple(false, primero.second, url)
+						if (primero.first) return@withContext Triple(Tipo.OPDS, primero.second, url)
 						// Una web: ¿es la portada de un servidor con OPDS?
 						val origen = Uri.parse(url).let { "${it.scheme}://${it.encodedAuthority}" }
 						val ruta = Uri.parse(url).path.orEmpty().trimEnd('/')
 						for (r in (RUTAS_OPDS.map { ruta + it } + RUTAS_OPDS).distinct()) {
 							ensureActive()
 							val prueba = origen + r
-							val ok = runCatching { probar(prueba, ClienteOpds.Sesion(prueba, s.usuario, s.clave)) }.getOrNull()
-							if (ok?.first == true) return@withContext Triple(false, ok.second.ifBlank { primero.second }, prueba)
+							val ok = try {
+								probar(prueba, ClienteOpds.Sesion(prueba, s.usuario, s.clave))
+							} catch (e: ClienteOpds.ErrorHttp) {
+								// 403, 429 o 503: se para (no se prueba otra dirección con la misma contraseña)
+								if (e.codigo == 403 || e.codigo == 429 || e.codigo == 503) throw e
+								null
+							} catch (e: CancellationException) {
+								throw e
+							} catch (e: Exception) {
+								null
+							}
+							if (ok?.first == true) return@withContext Triple(Tipo.OPDS, ok.second.ifBlank { primero.second }, prueba)
 						}
-						Triple(true, primero.second, url)
+						Triple(Tipo.WEB, primero.second, url)
 					}
 				}
 			} catch (e: CancellationException) {
@@ -469,8 +537,9 @@ class CatalogoFragment : Fragment() {
 			} catch (e: Exception) {
 				// No se pudo abrir: que lo diga quien la conoce
 				a.elegir(a.getString(R.string.no_se_pudo_comprobar, mensajeError(e)), listOf(
-					a.getString(R.string.tipo_web) to { alSaber(true, "", url) },
-					a.getString(R.string.tipo_opds) to { alSaber(false, "", url) },
+					a.getString(R.string.tipo_web) to { alSaber(Tipo.WEB, "", url) },
+					a.getString(R.string.tipo_opds) to { alSaber(Tipo.OPDS, "", url) },
+					a.getString(R.string.tipo_servidor) to { alSaber(Tipo.SERVIDOR, "", url) },
 				))
 				return@launch
 			}
@@ -580,9 +649,15 @@ class CatalogoFragment : Fragment() {
 		refrescar(estado, enfocarEn.coerceIn(0, (filas.size - 1).coerceAtLeast(0)), enfocar)
 	}
 
+	private fun minutosHasta(hasta: Long) = ((hasta - System.currentTimeMillis() + 59_999) / 60_000).toInt().coerceAtLeast(1)
+
 	/** Mensaje claro de un error (sin la excepción técnica). */
 	private fun mensajeError(e: Throwable): String = when (e) {
-		is ClienteOpds.ErrorHttp -> when (e.codigo) {
+		is ClienteOpds.ErrorHttp -> e.texto?.let { t ->
+			if (e.hasta > 0) t + ". " + getString(R.string.srv_volver_a_probar, resources.getQuantityString(R.plurals.minutos, minutosHasta(e.hasta), minutosHasta(e.hasta))) else t
+		} ?: when (e.codigo) {
+			429 -> getString(R.string.srv_espera) + ". " + getString(R.string.srv_volver_a_probar, resources.getQuantityString(R.plurals.minutos, minutosHasta(e.hasta), minutosHasta(e.hasta)))
+			503 -> getString(R.string.srv_mantenimiento) + ". " + getString(R.string.srv_volver_a_probar, resources.getQuantityString(R.plurals.minutos, minutosHasta(e.hasta), minutosHasta(e.hasta)))
 			401 -> getString(R.string.opds_error_otro_servidor)
 			403 -> getString(R.string.opds_error_403)
 			404, 410 -> getString(R.string.opds_error_404)
@@ -602,6 +677,7 @@ class CatalogoFragment : Fragment() {
 		is org.json.JSONException -> getString(R.string.cat_error_no_opds)
 		is DescargaOpds.SinArchivo -> getString(R.string.opds_sin_archivo)
 		is ClienteOpds.Inseguro -> getString(R.string.opds_error_inseguro)
+		is ClienteOpds.SinCifrar -> getString(R.string.srv_sin_cifrar_corto)
 		else -> e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
 	}
 
@@ -679,7 +755,7 @@ class CatalogoFragment : Fragment() {
 	/** Busca en todos tus catálogos OPDS a la vez; los resultados salen agrupados por catálogo. */
 	private fun buscarEnTodos() {
 		val a = actividad ?: return
-		val catalogos = fuentes().filter { !it.web }
+		val catalogos = fuentes().filter { !it.web && !it.servidor }
 		if (catalogos.isEmpty()) return
 		a.pedirTexto(getString(R.string.opds_buscar_en_todos), getString(R.string.buscar_libros)) { texto ->
 			if (texto.isBlank()) return@pedirTexto
@@ -1082,7 +1158,9 @@ class CatalogoFragment : Fragment() {
 	private fun alElegir(fila: Fila, posicion: Int) {
 		pila.lastOrNull()?.abierta = posicion
 		when (fila) {
-			is Fila.DeFuente -> if (fila.fuente.web) {
+			is Fila.DeFuente -> if (fila.fuente.servidor) {
+				actividad?.let { com.xebolax.lector.servidor.ServidorActivity.abrir(it, fila.fuente.url, fila.fuente.nombre) }
+			} else if (fila.fuente.web) {
 				actividad?.let { NavegadorBibliotecaActivity.abrir(it, fila.fuente.nombre, fila.fuente.url) }
 			} else {
 				fuenteAbierta = posicion
@@ -1131,6 +1209,11 @@ class CatalogoFragment : Fragment() {
 			} } }.orEmpty()) + listOf(
 				getString(R.string.borrar) to {
 					actividad?.confirmar(getString(R.string.confirmar_borrar_fuente, f.nombre), getString(R.string.borrar)) {
+						// Un servidor de biblioteca: se sale (el servidor olvida este dispositivo) y se borran sus códigos
+						if (f.servidor) {
+							val cli = clienteServidor(f)
+							com.xebolax.lector.LectorApp.ambito.launch { runCatching { cli.salir() } }
+						}
 						CatalogosGuardados.guardar(requireContext(), fuentes().filterNot { it.misma(f) })
 						sesionesTemporales.remove(f.url)
 						mostrarFuentes(enfocarEn = posicion)
@@ -1195,6 +1278,7 @@ class CatalogoFragment : Fragment() {
 			val (texto, detalle) = when (fila) {
 				is Fila.DeFuente -> fila.fuente.nombre to when {
 					fila.fuente.web -> getString(R.string.biblioteca_web_detalle)
+					fila.fuente.servidor -> getString(if (conCuenta(fila.fuente)) R.string.srv_detalle_con_cuenta else R.string.srv_detalle, Uri.parse(fila.fuente.url).host.orEmpty())
 					conCuenta(fila.fuente) -> getString(R.string.opds_con_cuenta, Uri.parse(fila.fuente.url).host.orEmpty())
 					else -> Uri.parse(fila.fuente.url).host.orEmpty()
 				}

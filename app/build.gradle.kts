@@ -134,6 +134,8 @@ dependencies {
 	implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
 
 	testImplementation("junit:junit:4.13.2")
+	// org.json de verdad en las pruebas del PC (el de android.jar es un esqueleto que devuelve null)
+	testImplementation("org.json:json:20240303")
 	// Pruebas en el emulador o el móvil: abren los libros de muestra de cada formato
 	androidTestImplementation("androidx.test:runner:1.6.2")
 	androidTestImplementation("androidx.test:core:1.6.1")

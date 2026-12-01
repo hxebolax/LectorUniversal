@@ -55,8 +55,10 @@ class OpdsServidorTest {
 	fun basica() = runBlocking {
 		val url = "$raiz/basic/opds"
 		assertTrue(!pideEntrar(url, null).fallo)
-		assertTrue(pideEntrar(url, ClienteOpds.Sesion(url, "ana", "mala")).fallo)
-		val s = ClienteOpds.Sesion(url, "ana", "clave")
+		// Sin cifrar (http) y sin permiso: antes de mandar la contraseña se pregunta (SinCifrar), sin mandarla
+		assertTrue(pideEntrar(url, ClienteOpds.Sesion(url, "ana", "clave")) is ClienteOpds.SinCifrar)
+		assertTrue(pideEntrar(url, ClienteOpds.Sesion(url, "ana", "mala", sinCifrarPermitido = true)).fallo)
+		val s = ClienteOpds.Sesion(url, "ana", "clave", sinCifrarPermitido = true)
 		val p = leer(url, s)
 		Log.i("OpdsServidor", "Basic: ${p.titulo}, ${p.entradas.size} entradas, busqueda=${p.busqueda}, facetas=${p.facetas.size}")
 		assertEquals(3, p.entradas.size)
@@ -80,12 +82,12 @@ class OpdsServidorTest {
 	fun digestComoCalibre() {
 		val url = "$raiz/digest/opds"
 		pideEntrar(url, null)
-		assertTrue(pideEntrar(url, ClienteOpds.Sesion(url, "ana", "mala")).fallo)
+		assertTrue(pideEntrar(url, ClienteOpds.Sesion(url, "ana", "mala", sinCifrarPermitido = true)).fallo)
 		val p = leer(url, ClienteOpds.Sesion(url, "ana", "clave"))
 		Log.i("OpdsServidor", "Digest: ${p.titulo}")
 		assertEquals("Catálogo de prueba", p.titulo)
 		// La segunda vez ya responde al reto que recuerda
-		assertEquals(3, leer("$raiz/digest/opds", ClienteOpds.Sesion(url, "ana", "clave")).entradas.size)
+		assertEquals(3, leer("$raiz/digest/opds", ClienteOpds.Sesion(url, "ana", "clave", sinCifrarPermitido = true)).entradas.size)
 	}
 
 	@Test
@@ -99,7 +101,7 @@ class OpdsServidorTest {
 		assertEquals("Carné", doc.elegido()!!.etiquetaUsuario)
 		assertEquals("PIN", doc.elegido()!!.etiquetaClave)
 		assertEquals("https://example.org/alta", doc.registro)
-		val s = ClienteOpds.Sesion(url, "ana", "clave")
+		val s = ClienteOpds.Sesion(url, "ana", "clave", sinCifrarPermitido = true)
 		val p = leer(url, s)
 		Log.i("OpdsServidor", "OPDS 2: ${p.titulo}, ${p.entradas.map { it.titulo + "/" + it.grupo }}, facetas=${p.facetas.map { it.grupo + ":" + it.titulo + ":" + it.activo }}, busqueda=${p.busqueda}")
 		val libro = p.entradas.first { it.titulo == "Libro OPDS 2" }

@@ -37,6 +37,7 @@ enum class ZonaAcciones(val titulo: Int) {
 	COMPARTIDO(R.string.zona_compartido),
 	DISPOSITIVO(R.string.zona_dispositivo),
 	GRUPO(R.string.zona_grupo),
+	SERVIDOR(R.string.zona_servidor),
 }
 
 /** Una acción del catálogo: clave guardada, textos con los que aparece, si sale sin tocar nada y su nombre en Ajustes. */
@@ -95,6 +96,12 @@ object AccionesTalkBack {
 			}
 		}
 		ZonaAcciones.MARCADOR -> listOf(e("ir", R.string.ir_al_marcador), e("editar", R.string.editar_nota), e("copiar", R.string.copiar), e("borrar", R.string.borrar))
+		// Servidor de biblioteca: libros, peticiones y comentarios
+		ZonaAcciones.SERVIDOR -> listOf(
+			e("ficha", R.string.opds_ver_ficha), e("sinopsis", R.string.srv_leer_sinopsis),
+			e("seguir", R.string.srv_seguir, R.string.srv_dejar_seguir), e("retirar", R.string.srv_retirar),
+			e("eliminar", R.string.srv_eliminar_comentario),
+		)
 		// Catálogos OPDS: los catálogos guardados, sus listas y sus libros
 		ZonaAcciones.CATALOGO -> listOf(
 			e("abrir", R.string.abrir), e("resumen", R.string.opds_ver_ficha), e("descargar", R.string.descargar_y_leer),

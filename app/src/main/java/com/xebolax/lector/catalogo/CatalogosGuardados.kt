@@ -15,12 +15,13 @@ import org.json.JSONObject
 object CatalogosGuardados {
 
 	/** web: no es un catálogo OPDS sino la web de una biblioteca (se abre en el navegador de la app). */
-	class Fuente(val nombre: String, val url: String, val usuario: String = "", val clave: String = "", val web: Boolean = false, val token: String = "") {
+	/** servidor: un servidor de biblioteca con su propia API (se abre en ServidorActivity; sus códigos van cifrados aparte). */
+	class Fuente(val nombre: String, val url: String, val usuario: String = "", val clave: String = "", val web: Boolean = false, val token: String = "", val servidor: Boolean = false) {
 		fun sesion(): ClienteOpds.Sesion = ClienteOpds.Sesion(url, usuario, clave, token)
 		val conCuenta: Boolean get() = usuario.isNotBlank() || token.isNotBlank()
-		fun json(): JSONObject = JSONObject().put("nombre", nombre).put("url", url).put("usuario", usuario).put("web", web)
+		fun json(): JSONObject = JSONObject().put("nombre", nombre).put("url", url).put("usuario", usuario).put("web", web).put("servidor", servidor)
 		fun copia(nombre: String = this.nombre, url: String = this.url, usuario: String = this.usuario, clave: String = this.clave, web: Boolean = this.web, token: String = this.token) =
-			Fuente(nombre, url, usuario, clave, web, token)
+			Fuente(nombre, url, usuario, clave, web, token, servidor)
 		fun misma(otra: Fuente) = otra.url == url && otra.nombre == nombre
 	}
 
@@ -56,7 +57,7 @@ object CatalogosGuardados {
 				val url = o.optString("url")
 				// La contraseña está con las demás claves (Secretos), no en la lista
 				val clave = o.optString("clave").ifEmpty { Secretos.leer(c, Secretos.deCatalogo(url)) }
-				Fuente(o.optString("nombre"), url, o.optString("usuario"), clave, o.optBoolean("web"), Secretos.leer(c, claveToken(url)))
+				Fuente(o.optString("nombre"), url, o.optString("usuario"), clave, o.optBoolean("web"), Secretos.leer(c, claveToken(url)), o.optBoolean("servidor"))
 			}
 		}.getOrDefault(emptyList())
 		// Las bibliotecas web (Tiflolibros, ONCE) se añaden una vez a las listas ya guardadas

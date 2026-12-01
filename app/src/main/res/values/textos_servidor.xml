@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cliente de un servidor de biblioteca (Catálogos, Servidor de biblioteca) -->
+<resources>
+	<string name="tipo_servidor">Servidor de biblioteca (con su cuenta y su API)</string>
+	<string name="zona_servidor">Servidor de biblioteca</string>
+	<string name="srv_detalle">Servidor de biblioteca, %1$s</string>
+	<string name="srv_detalle_con_cuenta">Servidor de biblioteca, %1$s, con tu cuenta</string>
+	<string name="srv_correo">Correo</string>
+	<string name="srv_correo_opcional">Correo (para entrar)</string>
+	<string name="srv_entrar_explicacion">Escribe el correo y la contraseña de tu cuenta en %1$s. La contraseña no se guarda: solo los códigos de sesión que da el servidor, cifrados en este móvil.</string>
+	<string name="srv_falta_correo">Escribe el correo</string>
+	<string name="srv_falta_clave">Escribe la contraseña</string>
+	<string name="srv_datos_no_validos">El servidor no aceptó el correo o la contraseña. Revísalos: cada intento fallido cuenta, y tras varios seguidos el servidor hace esperar o bloquea la cuenta.</string>
+	<string name="srv_no_se_pudo_entrar">No se pudo entrar en el servidor.</string>
+	<string name="srv_sin_conexion">No hay conexión o no se encuentra el servidor.</string>
+	<string name="srv_dentro">Has entrado en %1$s</string>
+	<string name="srv_sin_cifrar_titulo">Conexión sin cifrar</string>
+	<string name="srv_sin_cifrar">La dirección de %1$s empieza por http://: la conexión no está cifrada y tu contraseña viajaría sin protección por la red. ¿Mandarla igualmente?</string>
+	<string name="srv_sin_cifrar_si">Mandarla</string>
+	<string name="srv_sin_cifrar_corto">la contraseña iría sin cifrar y no se ha aceptado</string>
+	<string name="srv_espera">El servidor pide esperar un poco antes de seguir.</string>
+	<string name="srv_mantenimiento">El servidor está en mantenimiento.</string>
+	<string name="srv_volver_a_probar">Podrás volver a probar dentro de %1$s.</string>
+	<string name="srv_no_esta">Eso ya no está en el servidor.</string>
+	<string name="srv_prohibido">El servidor no permite hacer eso.</string>
+	<string name="srv_politica">Hay una política de privacidad nueva. Acéptala en la web del servidor para seguir.</string>
+	<string name="srv_abrir_web">Abrir la web del servidor</string>
+	<string name="srv_no_se_pudo_abrir">No se pudo abrir esto en el servidor.</string>
+	<string name="srv_no_se_pudo">El servidor no pudo hacerlo.</string>
+	<string name="srv_no_se_pudo_descargar">No se pudo descargar el libro.</string>
+	<string name="srv_version_nueva">Este servidor usa una versión más nueva de su conexión: puede que falte alguna función en la app.</string>
+	<string name="srv_con_la_cuenta">Con la cuenta de %1$s</string>
+	<string name="srv_limite_descargas">Límite de descargas al día: %1$d</string>
+	<string name="srv_inicio">Inicio del servidor</string>
+	<string name="srv_novedades">Novedades</string>
+	<string name="srv_mas_descargados">Más descargados</string>
+	<string name="srv_recomendados">Recomendados por los lectores</string>
+	<string name="srv_recomiendame">Recomiéndame algo</string>
+	<string name="srv_generos">Géneros</string>
+	<string name="srv_autores">Autores</string>
+	<string name="srv_series">Series</string>
+	<string name="srv_quiero_leer">Quiero leer</string>
+	<string name="srv_leidos">Leídos</string>
+	<string name="srv_seguimiento">Seguimiento de series y autores</string>
+	<string name="srv_peticiones">Peticiones</string>
+	<string name="srv_resueltas">Peticiones resueltas</string>
+	<string name="srv_contacto">Escribir a la biblioteca</string>
+	<string name="srv_pagina_de">%1$s, página %2$d de %3$d</string>
+	<string name="srv_pagina_n_de">Página %1$d de %2$d</string>
+	<string name="srv_descargar_todo">Descargar todos</string>
+	<string name="srv_descargar_todo_seguro">%1$s. Cuenta como tantas descargas como libros lleva. ¿Descargarlos a tu biblioteca?</string>
+	<string name="srv_por_ciento">%1$d %%</string>
+	<string name="srv_serie_entera">La serie entera</string>
+	<string name="srv_y">%1$s y %2$s</string>
+	<string name="srv_de">de %1$s</string>
+	<string name="srv_nuevo">Nuevo: %1$s</string>
+	<string name="srv_leer_sinopsis">Leer la sinopsis</string>
+	<string name="srv_ir_serie">Ir a la serie: %1$s</string>
+	<string name="srv_otra_edicion">Otra edición: %1$s</string>
+	<string name="srv_autor">Autor: %1$s</string>
+	<string name="srv_serie">Serie: %1$s</string>
+	<string name="srv_grupo">Grupo: %1$s</string>
+	<string name="srv_subserie">Subserie: %1$s</string>
+	<string name="srv_coleccion">Colección: %1$s</string>
+	<string name="srv_genero">Género: %1$s</string>
+	<string name="srv_idiomas">Idioma: %1$s</string>
+	<string name="srv_paginas">Páginas: %1$s</string>
+	<string name="srv_modificado">Modificado: %1$s</string>
+	<string name="srv_version">Versión: %1$s</string>
+	<string name="srv_alta">En la biblioteca desde: %1$s</string>
+	<string name="srv_estado_quiero_leer">En tu lista Quiero leer (%1$s)</string>
+	<string name="srv_estado_quiero_leer_solo">En tu lista Quiero leer</string>
+	<string name="srv_estado_leido">En tus Leídos (%1$s)</string>
+	<string name="srv_estado_leido_solo">En tus Leídos</string>
+	<string name="srv_sinopsis">Sinopsis</string>
+	<string name="srv_acciones">Qué puedes hacer</string>
+	<string name="srv_descargar_formato">Descargar %1$s, %2$s</string>
+	<string name="srv_kindle">Enviar al Kindle</string>
+	<string name="srv_kindle_no">Enviar al Kindle: %1$s</string>
+	<string name="srv_enviando_kindle">Enviando al Kindle… Puede tardar lo que tarde el correo.</string>
+	<string name="srv_kindle_fallo">No se pudo enviar al Kindle.</string>
+	<string name="srv_recomendar">Recomendar</string>
+	<string name="srv_tu_nota">Tu nota: %1$s</string>
+	<string name="srv_anadir_nota">Añadir una nota</string>
+	<string name="srv_editar_nota">Editar la nota</string>
+	<string name="srv_eliminar_nota">Eliminar la nota</string>
+	<string name="srv_eliminar_nota_seguro">¿Eliminar tu nota de este libro?</string>
+	<string name="srv_comentar">Escribir un comentario</string>
+	<string name="srv_editar_comentario">Editar tu comentario</string>
+	<string name="srv_comentarios">Comentarios</string>
+	<string name="srv_eliminar_comentario">Eliminar el comentario</string>
+	<string name="srv_eliminar_comentario_seguro">¿Eliminar este comentario?</string>
+	<string name="srv_reportar">Avisar de un problema con el libro</string>
+	<string name="srv_enviar">Enviar</string>
+	<string name="srv_enviando">Enviando…</string>
+	<string name="srv_revisa_campo">Revisa este campo</string>
+	<string name="srv_libro">Libro</string>
+	<string name="srv_buscar_en">Buscar en</string>
+	<string name="srv_ordenar">Ordenar</string>
+	<string name="srv_otros">Otros</string>
+	<string name="srv_cuantos">Cuántos: %1$d</string>
+	<string name="srv_cuantos_titulo">Cuántos libros recomendar</string>
+	<string name="srv_pedir_libro">Pedir un libro</string>
+	<string name="srv_nota_peticion">Nota para quien lo busque (opcional)</string>
+	<string name="srv_avisar_correo">Avisarme por correo cuando esté</string>
+	<string name="srv_seguir">Seguir la petición</string>
+	<string name="srv_dejar_seguir">Dejar de seguir la petición</string>
+	<string name="srv_seguir_esta">Seguir: %1$s</string>
+	<string name="srv_retirar">Retirar la petición</string>
+	<string name="srv_retirar_seguro">¿Retirar tu petición?</string>
+	<string name="srv_ver_libro">Ver el libro: %1$s</string>
+	<string name="srv_ver">Ver</string>
+	<string name="srv_ya_pedido">Puede que ya esté en la biblioteca o que ya lo haya pedido alguien.</string>
+	<string name="srv_salir_seguro">¿Cerrar la sesión en %1$s? Este móvil dejará de estar conectado y tendrás que volver a entrar.</string>
+	<string-array name="srv_buscar_en">
+		<item>En todo lo general</item>
+		<item>En el título</item>
+		<item>En el autor</item>
+		<item>En la serie</item>
+		<item>En la sinopsis</item>
+		<item>En todo</item>
+	</string-array>
+	<string-array name="srv_ordenes">
+		<item>Por título</item>
+		<item>Los más recientes</item>
+		<item>Los más descargados</item>
+		<item>Los más recomendados</item>
+	</string-array>
+	<string-array name="srv_motivos">
+		<item>Una sugerencia</item>
+		<item>Avisar de un problema</item>
+	</string-array>
+	<plurals name="srv_libros_anadidos">
+		<item quantity="one">%d libro añadido a tu biblioteca.</item>
+		<item quantity="many">%d libros añadidos a tu biblioteca.</item>
+		<item quantity="other">%d libros añadidos a tu biblioteca.</item>
+	</plurals>
+	<plurals name="srv_n_comentarios">
+		<item quantity="one">%d comentario</item>
+		<item quantity="many">%d comentarios</item>
+		<item quantity="other">%d comentarios</item>
+	</plurals>
+</resources>
