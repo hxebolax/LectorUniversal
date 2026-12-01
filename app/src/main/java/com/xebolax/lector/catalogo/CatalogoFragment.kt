@@ -454,6 +454,11 @@ class CatalogoFragment : Fragment() {
 			val cuentaUsuario = usuario.text.toString().trim().ifBlank { usuarioEnUrl }
 			val cuentaClave = clave.text.toString().ifBlank { claveEnUrl }
 			fun guardar(final: Tipo, titulo: String, direccion: String) {
+				// Un servidor de biblioteca que cambia de dirección o de tipo: se sale del de antes (que olvide este móvil)
+				if (original?.servidor == true && (final != Tipo.SERVIDOR || original.url != direccion)) {
+					val viejo = clienteServidor(original)
+					com.xebolax.lector.LectorApp.ambito.launch { runCatching { viejo.salir() } }
+				}
 				val web = final == Tipo.WEB
 				val esServidor = final == Tipo.SERVIDOR
 				// La contraseña de un servidor de biblioteca no se guarda (solo sus códigos, al entrar)
@@ -678,6 +683,7 @@ class CatalogoFragment : Fragment() {
 		is DescargaOpds.SinArchivo -> getString(R.string.opds_sin_archivo)
 		is ClienteOpds.Inseguro -> getString(R.string.opds_error_inseguro)
 		is ClienteOpds.SinCifrar -> getString(R.string.srv_sin_cifrar_corto)
+		is com.xebolax.lector.servidor.ClienteServidor.DemasiadoGrande -> getString(R.string.srv_demasiado_grande)
 		else -> e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
 	}
 
@@ -1216,6 +1222,7 @@ class CatalogoFragment : Fragment() {
 						}
 						CatalogosGuardados.guardar(requireContext(), fuentes().filterNot { it.misma(f) })
 						sesionesTemporales.remove(f.url)
+						androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext()).edit().remove(claveSinCifrar(f)).apply()
 						mostrarFuentes(enfocarEn = posicion)
 					}
 				},

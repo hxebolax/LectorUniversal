@@ -16,11 +16,13 @@
 		<include domain="database" path="actividad.db" />
 		<include domain="sharedpref" path="." />
 		<exclude domain="sharedpref" path="secretos.xml" />
+		<exclude domain="sharedpref" path="codigos_servidor.xml" />
 	</cloud-backup>
 	<device-transfer>
 		<include domain="database" path="." />
 		<include domain="sharedpref" path="." />
 		<exclude domain="sharedpref" path="secretos.xml" />
+		<exclude domain="sharedpref" path="codigos_servidor.xml" />
 		<include domain="file" path="biblioteca" />
 		<include domain="file" path="textos" />
 		<include domain="file" path="web" />

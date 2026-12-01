@@ -76,6 +76,22 @@ object ClienteOpds {
 		}
 	}.toSet()
 
+	/**
+	 * El reto Digest de una cabecera, aunque venga junto a otros esquemas
+	 * («Basic realm=…, Digest realm=…»): desde «Digest» hasta el esquema
+	 * siguiente, sin mirar dentro de las comillas.
+	 */
+	fun trozoDigest(cabecera: String): String? {
+		// Las comillas se tapan sin cambiar las posiciones
+		val tapada = Regex(""""(?:[^"\\]|\\.)*"""").replace(cabecera) { m -> "\"" + " ".repeat((m.value.length - 2).coerceAtLeast(0)) + "\"" }
+		val esquemas = Regex("(?i)(?:^|,)\\s*([a-z][a-z0-9-]*)(?=\\s+[a-z0-9-]+=|\\s*(?:,|$))").findAll(tapada).toList()
+		val i = esquemas.indexOfFirst { it.groupValues[1].equals("digest", true) }
+		if (i < 0) return null
+		val desde = esquemas[i].groups[1]!!.range.first
+		val hasta = esquemas.getOrNull(i + 1)?.range?.first ?: cabecera.length
+		return cabecera.substring(desde, hasta).trim().trimEnd(',')
+	}
+
 	/** El texto corto que manda el servidor (text/plain en UTF-8, hasta 500 caracteres); nunca una página HTML. */
 	private fun textoDeError(c: HttpURLConnection): String? = runCatching {
 		if (!c.contentType.orEmpty().lowercase().startsWith("text/plain")) return@runCatching null
@@ -83,9 +99,22 @@ object ClienteOpds {
 		String(bytes, Charsets.UTF_8).trim().takeIf { it.isNotEmpty() && it.length <= 500 && !it.startsWith("<") }
 	}.getOrNull()
 
+	/** Lo que no es una descarga no pasa de 20 MB (un feed más grande no es normal y podría tumbar la app). */
+	private const val MAX_TEXTO = 20L * 1024 * 1024
+
 	fun texto(url: String, sesion: Sesion?): Respuesta = abrir(url, sesion).let { (c, final) ->
 		try {
-			val bytes = c.inputStream.use { it.readBytes() }
+			val bytes = c.inputStream.use { e ->
+				val s = java.io.ByteArrayOutputStream()
+				val b = ByteArray(16 * 1024)
+				while (true) {
+					val n = e.read(b)
+					if (n < 0) break
+					s.write(b, 0, n)
+					if (s.size() > MAX_TEXTO) throw com.xebolax.lector.servidor.ClienteServidor.DemasiadoGrande()
+				}
+				s.toByteArray()
+			}
 			Respuesta(com.xebolax.lector.modelo.Textos.decodificar(bytes, "utf-8"), c.contentType.orEmpty(), final)
 		} finally {
 			c.disconnect()
@@ -154,8 +183,9 @@ object ClienteOpds {
 				if (System.currentTimeMillis() < hasta) throw ErrorHttp(codigo, actual, texto, hasta) else esperas.remove(clave(aqui))
 			}
 			val c = aqui.openConnection() as HttpURLConnection
-			c.connectTimeout = 20_000
-			c.readTimeout = 60_000
+			// 10 segundos para conectar y 30 para leer
+			c.connectTimeout = 10_000
+			c.readTimeout = 30_000
 			c.instanceFollowRedirects = false
 			c.setRequestProperty("User-Agent", AGENTE)
 			c.setRequestProperty("Accept", ACEPTA)
@@ -196,7 +226,7 @@ object ClienteOpds {
 				val retosCabecera = c.headerFields.entries.filter { it.key?.equals("WWW-Authenticate", true) == true }.flatMap { it.value }
 				val ofrecidos = esquemas(retosCabecera)
 				// Si ofrece Digest y Basic, se usa Digest (no manda la contraseña)
-				val digest = if ("digest" in ofrecidos) retosCabecera.firstOrNull { it.trimStart().startsWith("Digest", true) } ?: retosCabecera.first() else null
+				val digest = if ("digest" in ofrecidos) retosCabecera.firstNotNullOfOrNull { trozoDigest(it) } else null
 				val texto = textoDeError(c)
 				// Digest: se responde al reto una vez con los datos (y se recuerda para las siguientes)
 				if (conDatos && sesion!!.token.isBlank() && digest != null && !digestProbado) {

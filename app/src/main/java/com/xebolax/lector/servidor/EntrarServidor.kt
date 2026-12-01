@@ -12,6 +12,7 @@ import com.xebolax.lector.ui.conEspera
 import com.xebolax.lector.ui.conTeclado
 import com.xebolax.lector.ui.dp
 import com.xebolax.lector.ui.mensaje
+import androidx.core.widget.doAfterTextChanged
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -38,7 +39,7 @@ fun AppCompatActivity.entrarEnServidor(
 		return
 	}
 	val explicacion = TextView(this).apply {
-		text = error ?: getString(R.string.srv_entrar_explicacion, nombre)
+		text = getString(R.string.srv_entrar_explicacion, nombre)
 		setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
 		// El error del servidor se lee al abrir la ventana
 		if (error != null) accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -63,6 +64,11 @@ fun AppCompatActivity.entrarEnServidor(
 		.setNegativeButton(R.string.cancelar, null)
 		.show()
 	dialogo.conTeclado(if (correo.isBlank()) campoCorreo else campoClave)
+	// El error del servidor también en el campo de la contraseña: TalkBack lo lee al llegar a él
+	if (error != null) {
+		cClave.error = error
+		campoClave.doAfterTextChanged { cClave.error = null }
+	}
 	dialogo.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
 		val c = campoCorreo.text.toString().trim()
 		val k = campoClave.text.toString()
@@ -97,7 +103,8 @@ private fun AppCompatActivity.confirmarSinCifrar(cliente: ClienteServidor, nombr
 private fun AppCompatActivity.hacerEntrada(cliente: ClienteServidor, nombre: String, correo: String, clave: String, alEntrar: () -> Unit) {
 	lifecycleScope.launch {
 		try {
-			conEspera(getString(R.string.opds_entrar_en, nombre), getString(R.string.opds_entrando)) { cliente.entrar(correo, clave) }
+			val dispositivo = getString(R.string.srv_dispositivo, android.os.Build.MANUFACTURER.replaceFirstChar { it.uppercase() } + " " + android.os.Build.MODEL)
+			conEspera(getString(R.string.opds_entrar_en, nombre), getString(R.string.opds_entrando)) { cliente.entrar(correo, clave, dispositivo) }
 		} catch (e: CancellationException) {
 			throw e
 		} catch (e: ClienteServidor.ErrorServidor) {

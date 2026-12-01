@@ -63,7 +63,7 @@ class InterpreteTest {
 	@Test
 	fun textoDeErrorNuncaHtml() {
 		// OPDS: el cuerpo text/plain corto se enseña
-		assertEquals("Los datos introducidos son incorrectos.", (d(401, "Los datos introducidos son incorrectos.", mapOf("content-type" to "text/plain; charset=utf-8")) as Decision.Entrar).texto)
+		assertEquals("Los datos introducidos son incorrectos.", (d(401, "Los datos introducidos son incorrectos.", mapOf("content-type" to "text/plain; charset=utf-8")) as Decision.Fallo).texto)
 		// Una página HTML (Calibre-Web, calibre-server) no se enseña nunca
 		assertNull((d(500, "<html><body>Internal Server Error</body></html>", mapOf("content-type" to "text/html")) as Decision.Fallo).texto)
 		// Demasiado largo
@@ -85,5 +85,9 @@ class InterpreteTest {
 		assertEquals(setOf("digest", "basic"), ClienteOpds.esquemas(listOf("Digest realm=\"calibre\", nonce=\"x\", qop=\"auth\"", "Basic realm=\"calibre\"")))
 		// Un realm que dice «Basic» no es Basic
 		assertEquals(setOf("digest"), ClienteOpds.esquemas(listOf("Digest realm=\"Basic, la biblioteca\", nonce=\"x\"")))
+		// El reto Digest en una cabecera combinada: solo su trozo
+		assertEquals("Digest realm=\"calibre\", nonce=\"n1\", qop=\"auth\"",
+			ClienteOpds.trozoDigest("Basic realm=\"Digest, falso\", Digest realm=\"calibre\", nonce=\"n1\", qop=\"auth\""))
+		assertEquals("Digest realm=\"a\", nonce=\"b\"", ClienteOpds.trozoDigest("Digest realm=\"a\", nonce=\"b\", Basic realm=\"c\""))
 	}
 }

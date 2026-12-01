@@ -138,4 +138,7 @@
 		<item quantity="one">%d comment</item>
 		<item quantity="other">%d comments</item>
 	</plurals>
+	<string name="srv_dispositivo">Lector Universal on %1$s</string>
+	<string name="srv_pedir_igual">Request it anyway</string>
+	<string name="srv_demasiado_grande">The server response is too large to read.</string>
 </resources>

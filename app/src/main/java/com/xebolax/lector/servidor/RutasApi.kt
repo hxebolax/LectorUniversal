@@ -55,6 +55,9 @@ object RutasApi {
 	/** En las listas de un género o un autor: recientes, descargados o recomendados (vacío: por título). */
 	fun conOrden(ruta: String, orden: String) = if (orden.isBlank()) ruta else conParametro(ruta, "orden", orden)
 
+	/** Las listas que admiten «orden»: las de un género y las de un autor. */
+	fun esOrdenable(ruta: String) = ruta.startsWith("$API/generos/") || ruta.startsWith("$API/autores/")
+
 	/** La página N de una lista (las listas son de 50 en 50). */
 	fun pagina(ruta: String, n: Int) = conParametro(ruta, "pagina", n.toString())
 

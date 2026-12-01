@@ -26,8 +26,12 @@ object Interprete {
 		class Corregir(val campo: String, val texto: String?, val libro: Long?) : Decision()
 		/** 401 con "renovar": renovar sin decir nada y repetir una vez. */
 		object Renovar : Decision()
-		/** 401 con "entrar" (o sin más): volver a pedir usuario y contraseña. */
-		class Entrar(val texto: String?) : Decision()
+		/**
+		 * 401 con "entrar" (o sin más): volver a pedir usuario y contraseña.
+		 * conAccion: lo dijo el servidor con "accion": "entrar" (un 401 sin ella,
+		 * de un proxy por ejemplo, no borra la sesión guardada).
+		 */
+		class Entrar(val texto: String?, val conAccion: Boolean = false) : Decision()
 		/** 403 con "politica": hay que aceptar la política nueva en la web. */
 		class Politica(val texto: String?) : Decision()
 		/** 403 sin acción: no se reintenta. */
@@ -65,7 +69,7 @@ object Interprete {
 				json?.let { j -> if (j.has("libro") && !j.isNull("libro")) j.optLong("libro") else null },
 			)
 			estado == 401 && accion == "renovar" -> Decision.Renovar
-			estado == 401 -> Decision.Entrar(texto)
+			estado == 401 && accion == "entrar" -> Decision.Entrar(texto, true)
 			estado == 403 && accion == "politica" -> Decision.Politica(texto)
 			estado == 403 -> Decision.Prohibido(texto)
 			estado == 429 -> Decision.Esperar(texto, ahora + esperaDe(cabeceras["retry-after"], ahora))

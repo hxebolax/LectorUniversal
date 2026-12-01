@@ -68,14 +68,14 @@ class ServidorApiTest {
 		val cli = ClienteServidor(base, m)
 		// Datos que no valen: 401 «entrar», sin reintentar solo
 		try {
-			cli.entrar("ana@prueba.es", "mala")
+			cli.entrar("ana@prueba.es", "mala", "Lector Universal (prueba)")
 			fail("Tenía que rechazar la contraseña")
 		} catch (e: ClienteServidor.ErrorServidor) {
 			assertTrue(e.decision is Interprete.Decision.Entrar)
 			Log.i("ServidorApi", "Rechazo: ${(e.decision as Interprete.Decision.Entrar).texto}")
 		}
 		assertNull(m.codigos)
-		cli.entrar("ana@prueba.es", "contraseña ñ")
+		cli.entrar("ana@prueba.es", "contraseña ñ", "Lector Universal (prueba)")
 		assertNotNull(m.codigos)
 		val p = cli.pedir("GET", RutasApi.PRESENTACION)!!
 		assertEquals("Biblioteca de prueba", p.optString("nombre_del_sitio"))
@@ -103,7 +103,7 @@ class ServidorApiTest {
 	fun renovarDeUnoEnUno() = runBlocking {
 		val m = Memoria()
 		val cli = ClienteServidor(base, m)
-		cli.entrar("ana@prueba.es", "contraseña ñ")
+		cli.entrar("ana@prueba.es", "contraseña ñ", "Lector Universal (prueba)")
 		val antes = prueba("/prueba/estado", "GET")!!.optInt("renovar")
 		prueba("/prueba/caducar")
 		// Cinco peticiones a la vez con el código caducado: una sola renovación
@@ -120,7 +120,7 @@ class ServidorApiTest {
 		var reloj = System.currentTimeMillis()
 		val m = Memoria()
 		val cli = ClienteServidor(base, m) { reloj }
-		cli.entrar("ana@prueba.es", "contraseña ñ")
+		cli.entrar("ana@prueba.es", "contraseña ñ", "Lector Universal (prueba)")
 		prueba("/prueba/esperar")
 		try {
 			cli.pedir("GET", RutasApi.NOVEDADES)
@@ -148,8 +148,8 @@ class ServidorApiTest {
 		// Con el almacén de verdad (códigos cifrados con el llavero)
 		val almacen = AlmacenCodigos(c, base)
 		val cli = ClienteServidor(base, almacen)
-		cli.entrar("ana@prueba.es", "contraseña ñ")
-		val guardado = com.xebolax.lector.datos.Secretos.leer(c, "servidor:$base#uso")
+		cli.entrar("ana@prueba.es", "contraseña ñ", "Lector Universal (prueba)")
+		val guardado = c.getSharedPreferences(AlmacenCodigos.ARCHIVO, android.content.Context.MODE_PRIVATE).getString("$base#uso", "").orEmpty()
 		assertTrue(guardado.isNotBlank() && almacen.leer()!!.uso !in guardado)
 		val leido = cli.pedir("POST", RutasApi.lectura(2), JSONObject().put("accion", "leido"))!!
 		assertEquals("Marcado como leído.", leido.optString("resultado"))

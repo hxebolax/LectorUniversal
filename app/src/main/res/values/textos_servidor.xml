@@ -140,4 +140,7 @@
 		<item quantity="many">%d comentarios</item>
 		<item quantity="other">%d comentarios</item>
 	</plurals>
+	<string name="srv_dispositivo">Lector Universal en %1$s</string>
+	<string name="srv_pedir_igual">Pedirlo igualmente</string>
+	<string name="srv_demasiado_grande">La respuesta del servidor es demasiado grande para leerla.</string>
 </resources>

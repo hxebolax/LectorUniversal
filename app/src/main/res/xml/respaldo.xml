@@ -7,4 +7,5 @@
 	<include domain="database" path="actividad.db" />
 	<include domain="sharedpref" path="." />
 	<exclude domain="sharedpref" path="secretos.xml" />
+		<exclude domain="sharedpref" path="codigos_servidor.xml" />
 </full-backup-content>

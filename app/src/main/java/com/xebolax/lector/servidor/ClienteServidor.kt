@@ -5,6 +5,7 @@ import com.xebolax.lector.BuildConfig
 import com.xebolax.lector.datos.Llavero
 import com.xebolax.lector.datos.Secretos
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -53,6 +54,9 @@ class ClienteServidor(
 
 	class Descargado(val tipo: String, val nombre: String?)
 
+	/** Una respuesta (que no es una descarga) de más de 20 MB: no se lee. */
+	class DemasiadoGrande : IOException("20 MB")
+
 	companion object {
 		const val MAX_RESPUESTA = 20L * 1024 * 1024
 		private const val CONECTAR = 10_000
@@ -65,9 +69,6 @@ class ClienteServidor(
 		private val candados = ConcurrentHashMap<String, Mutex>()
 
 		val agente = "LectorUniversal/${BuildConfig.VERSION_NAME} (Android)"
-
-		/** El nombre con el que se ve este móvil en «Dispositivos conectados» de la web (hasta 60 caracteres). */
-		fun dispositivo(): String = "Lector Universal en ${android.os.Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${android.os.Build.MODEL}".take(60)
 
 		/**
 		 * ¿Hay un servidor de biblioteca en esa dirección? Se pregunta sin mandar
@@ -97,13 +98,15 @@ class ClienteServidor(
 				val n = e.read(b)
 				if (n < 0) break
 				s.write(b, 0, n)
-				if (s.size() > max) throw IOException("respuesta demasiado grande")
+				if (s.size() > max) throw DemasiadoGrande()
 			}
 			return s.toByteArray()
 		}
 	}
 
-	private val servidor: String = runCatching { URL(base).let { "${it.protocol}://${it.host.lowercase()}:${if (it.port >= 0) it.port else it.defaultPort}" } }.getOrDefault(base)
+	private fun claveServidor(u: URL) = "${u.protocol}://${u.host.lowercase()}:${if (u.port >= 0) u.port else u.defaultPort}"
+
+	private val servidor: String = runCatching { claveServidor(URL(base)) }.getOrDefault(base)
 
 	fun url(ruta: String): String = URL(URL(base), ruta).toString()
 
@@ -130,14 +133,16 @@ class ClienteServidor(
 	}
 
 	private fun abrir(metodo: String, ruta: String, cuerpo: JSONObject?, codigo: String?): HttpURLConnection {
-		val c = URL(url(ruta)).openConnection() as HttpURLConnection
+		val destino = URL(url(ruta))
+		val c = destino.openConnection() as HttpURLConnection
 		c.connectTimeout = CONECTAR
 		c.readTimeout = LEER
 		c.instanceFollowRedirects = false
 		c.requestMethod = metodo
 		c.setRequestProperty("User-Agent", agente)
 		c.setRequestProperty("Accept", "application/json")
-		if (codigo != null) c.setRequestProperty("Authorization", "Bearer $codigo")
+		// El código de uso solo va a este servidor (nunca a otro al que apunte una ruta)
+		if (codigo != null && claveServidor(destino) == servidor) c.setRequestProperty("Authorization", "Bearer $codigo")
 		if (cuerpo != null) {
 			c.doOutput = true
 			c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -176,8 +181,8 @@ class ClienteServidor(
 	 * (cada intento cuenta como fallido en el servidor). La contraseña no se
 	 * guarda: solo los códigos que devuelve.
 	 */
-	suspend fun entrar(correo: String, password: String): JSONObject? {
-		val cuerpo = JSONObject().put("correo", correo).put("password", password).put("dispositivo", dispositivo())
+	suspend fun entrar(correo: String, password: String, dispositivo: String): JSONObject? {
+		val cuerpo = JSONObject().put("correo", correo).put("password", password).put("dispositivo", dispositivo.take(60))
 		val r = bruta("POST", RutasApi.ENTRAR, cuerpo, null)
 		return when (val d = decidir(r)) {
 			is Interprete.Decision.Bien -> {
@@ -196,6 +201,12 @@ class ClienteServidor(
 	private suspend fun renovar(usado: String) = candados.getOrPut(servidor) { Mutex() }.withLock {
 		val actuales = almacen.leer() ?: throw ErrorServidor(Interprete.Decision.Entrar(null))
 		if (actuales.uso != usado) return@withLock
+		// Sin cancelar a medias: si el servidor ya dio el par nuevo, se guarda aunque se cierre la pantalla
+		// (si no, se quedaría guardado el gastado y la siguiente renovación parecería una copia)
+		withContext(NonCancellable) { renovarYa(actuales) }
+	}
+
+	private suspend fun renovarYa(actuales: Codigos) {
 		var intentos = 0
 		while (true) {
 			val r = try {
@@ -208,7 +219,7 @@ class ClienteServidor(
 				// El par nuevo se guarda antes de usarlo
 				is Interprete.Decision.Bien -> {
 					guardarCodigos(d.json)
-					return@withLock
+					return
 				}
 				is Interprete.Decision.Entrar -> {
 					almacen.guardar(null)
@@ -235,8 +246,11 @@ class ClienteServidor(
 					renovar(codigos.uso)
 					renovado = true
 				}
+				// Salió con el código de antes y otra petición ya renovó: se repite con el nuevo (una vez)
+				d is Interprete.Decision.Entrar && !renovado && almacen.leer()?.uso.let { it != null && it != codigos.uso } -> renovado = true
 				d is Interprete.Decision.Entrar || d is Interprete.Decision.Renovar -> {
-					almacen.guardar(null)
+					// Solo se olvida la sesión si el servidor lo dice y es la de ahora (no una vieja ya renovada)
+					if ((d !is Interprete.Decision.Entrar || d.conAccion) && almacen.leer()?.uso == codigos.uso) almacen.guardar(null)
 					throw ErrorServidor(if (d is Interprete.Decision.Entrar) d else Interprete.Decision.Entrar(null))
 				}
 				else -> throw ErrorServidor(d)
@@ -247,7 +261,8 @@ class ClienteServidor(
 	/** Salir: el servidor olvida este dispositivo y aquí se borran los códigos (aunque falle la red). */
 	suspend fun salir() {
 		try {
-			almacen.leer()?.let { bruta("POST", RutasApi.SALIR, null, it.uso) }
+			// Con el código caducado, se renueva antes (si no, el servidor no olvidaría este móvil)
+			if (almacen.leer() != null) pedir("POST", RutasApi.SALIR)
 		} finally {
 			almacen.guardar(null)
 		}
@@ -265,7 +280,6 @@ class ClienteServidor(
 			val codigos = almacen.leer() ?: throw ErrorServidor(Interprete.Decision.Entrar(null))
 			val c = abrir("GET", ruta, null, codigos.uso)
 			c.setRequestProperty("Accept", "*/*")
-			c.readTimeout = 60_000
 			try {
 				val estado = c.responseCode
 				if (estado !in 200..299) {
@@ -275,7 +289,11 @@ class ClienteServidor(
 						renovado = true
 						continue
 					}
-					if (d is Interprete.Decision.Entrar) almacen.guardar(null)
+					if (d is Interprete.Decision.Entrar && !renovado && almacen.leer()?.uso.let { it != null && it != codigos.uso }) {
+						renovado = true
+						continue
+					}
+					if (d is Interprete.Decision.Entrar && d.conAccion && almacen.leer()?.uso == codigos.uso) almacen.guardar(null)
 					throw ErrorServidor(d)
 				}
 				val total = c.contentLengthLong
@@ -307,20 +325,36 @@ class ClienteServidor(
 	}
 }
 
-/** Los códigos de un servidor, cifrados con el llavero de Android y guardados con las demás claves. */
-class AlmacenCodigos(private val c: Context, private val url: String) : ClienteServidor.Almacen {
+/**
+ * Los códigos de un servidor, cifrados con el llavero de Android, en su propio
+ * archivo (codigos_servidor.xml), que no va en ninguna copia de seguridad: un
+ * par restaurado estaría gastado y el servidor lo tomaría por una copia. Se
+ * escriben los dos a la vez y en el acto (commit), antes de usarlos.
+ */
+class AlmacenCodigos(c: Context, private val url: String) : ClienteServidor.Almacen {
 
-	private fun clave(parte: String) = "servidor:$url#$parte"
-
-	override fun leer(): ClienteServidor.Codigos? {
-		val uso = Secretos.leer(c, clave("uso")).takeIf { it.isNotBlank() }?.let { Llavero.descifrar(it) } ?: return null
-		val renovacion = Secretos.leer(c, clave("renovacion")).takeIf { it.isNotBlank() }?.let { Llavero.descifrar(it) } ?: return null
-		return ClienteServidor.Codigos(uso, renovacion)
+	companion object {
+		const val ARCHIVO = "codigos_servidor"
+		/** En memoria (descifrar con el llavero cada vez es lento): url -> códigos (o null si no hay sesión). */
+		private val memoria = java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<ClienteServidor.Codigos>>()
 	}
 
-	@Synchronized
-	override fun guardar(codigos: ClienteServidor.Codigos?) {
-		Secretos.guardar(c, clave("uso"), codigos?.let { Llavero.cifrar(it.uso) }.orEmpty())
-		Secretos.guardar(c, clave("renovacion"), codigos?.let { Llavero.cifrar(it.renovacion) }.orEmpty())
+	private val prefs = c.applicationContext.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE)
+
+	override fun leer(): ClienteServidor.Codigos? = synchronized(memoria) {
+		memoria[url]?.let { return it.orElse(null) }
+		val uso = prefs.getString("$url#uso", null)?.let { Llavero.descifrar(it) }
+		val renovacion = prefs.getString("$url#renovacion", null)?.let { Llavero.descifrar(it) }
+		val r = if (uso.isNullOrBlank() || renovacion.isNullOrBlank()) null else ClienteServidor.Codigos(uso, renovacion)
+		memoria[url] = java.util.Optional.ofNullable(r)
+		return r
+	}
+
+	override fun guardar(codigos: ClienteServidor.Codigos?) = synchronized(memoria) {
+		val e = prefs.edit()
+		if (codigos == null) e.remove("$url#uso").remove("$url#renovacion")
+		else e.putString("$url#uso", Llavero.cifrar(codigos.uso)).putString("$url#renovacion", Llavero.cifrar(codigos.renovacion))
+		e.commit()
+		memoria[url] = java.util.Optional.ofNullable(codigos)
 	}
 }

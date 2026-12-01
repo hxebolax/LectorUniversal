@@ -118,6 +118,20 @@ class ServidorActivity : AppCompatActivity() {
 	private var presentacion: JSONObject? = null
 	private var cuantosRecomiendame = 10
 
+	/** Acciones en curso (enviar al Kindle, descargar…): una segunda pulsación no las repite. */
+	private val enCurso = HashSet<String>()
+
+	private fun unaVez(clave: String, trabajo: suspend () -> Unit) {
+		if (!enCurso.add(clave)) return
+		lifecycleScope.launch {
+			try {
+				trabajo()
+			} finally {
+				enCurso.remove(clave)
+			}
+		}
+	}
+
 	private val atras = object : OnBackPressedCallback(false) {
 		override fun handleOnBackPressed() = subir()
 	}
@@ -190,8 +204,13 @@ class ServidorActivity : AppCompatActivity() {
 				.show()
 			else -> mensaje(nombre, textoDe(d, propio))
 		}
-		if (pila.isNotEmpty()) b.estado.text = textoDe(d, propio)
+		// El estado no cambia: el diálogo ya lo dice (si no, se oiría dos veces)
 	}
+
+	private fun textoError(e: Exception): String = getString(when (e) {
+		is ClienteServidor.DemasiadoGrande -> R.string.srv_demasiado_grande
+		else -> R.string.srv_sin_conexion
+	})
 
 	private fun abrirWeb(direccion: String) {
 		runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(direccion))) }.onFailure { avisar(getString(R.string.sin_app_enlace)) }
@@ -260,7 +279,6 @@ class ServidorActivity : AppCompatActivity() {
 		if (carga?.isActive == true && rutaEnCurso == pedida) return
 		carga?.cancel()
 		rutaEnCurso = pedida
-		b.estado.text = getString(R.string.cargando)
 		avisar(getString(R.string.cargando), mostrar = false)
 		carga = lifecycleScope.launch {
 			try {
@@ -285,8 +303,8 @@ class ServidorActivity : AppCompatActivity() {
 				manejar(e.decision, getString(R.string.srv_no_se_pudo_abrir)) { cargar(titulo, ruta, forma, modo, pagina, tipoLista, orden) }
 			} catch (e: Exception) {
 				rutaEnCurso = null
-				b.estado.setText(R.string.srv_sin_conexion)
-				avisar(getString(R.string.srv_sin_conexion))
+				val t = getString(if (e is ClienteServidor.DemasiadoGrande) R.string.srv_demasiado_grande else R.string.srv_sin_conexion)
+				b.estado.text = t
 			}
 		}
 	}
@@ -436,8 +454,8 @@ class ServidorActivity : AppCompatActivity() {
 		val serie = o.optJSONObject("serie")
 		serie?.let { s -> r += Fila.Opcion(getString(R.string.srv_serie, Interprete.texto(s, "texto") ?: s.optString("nombre"))) { cargar(s.optString("nombre"), RutasApi.serie(s.optLong("id")), Forma.LIBROS, Modo.NUEVO) } }
 		Interprete.texto(o, "grupo")?.let { r += Fila.Texto(getString(R.string.srv_grupo, it)) }
-		o.optJSONObject("subserie")?.let { s ->
-			val idSerie = serie?.optLong("id") ?: 0
+		if (serie != null) o.optJSONObject("subserie")?.let { s ->
+			val idSerie = serie.optLong("id")
 			r += Fila.Opcion(getString(R.string.srv_subserie, Interprete.texto(s, "texto") ?: s.optString("nombre"))) { cargar(s.optString("nombre"), RutasApi.subserie(idSerie, s.optLong("id")), Forma.LIBROS, Modo.NUEVO) }
 		}
 		o.optJSONObject("coleccion")?.let { s ->
@@ -518,12 +536,17 @@ class ServidorActivity : AppCompatActivity() {
 		val n = pila.lastOrNull()?.takeIf { it.forma == Forma.FICHA } ?: return
 		val ficha = n.json ?: return
 		respuesta?.keys()?.forEach { k -> if (k != "resultado") ficha.put(k, respuesta.opt(k)) }
-		val enfocado = (b.recycler.layoutManager as LinearLayoutManager).findFirstVisibleItemPosition().coerceAtLeast(0)
+		val pulsada = n.abierta
 		n.filas = filasDe(n, ficha, conCabecera = true)
 		filas = n.filas
+		val enfocar = pulsada.coerceIn(0, (filas.size - 1).coerceAtLeast(0))
 		@Suppress("NotifyDataSetChanged")
 		b.recycler.adapter?.notifyDataSetChanged()
-		(b.recycler.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(enfocado, 0)
+		(b.recycler.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(enfocar, 200)
+		b.recycler.postDelayed({
+			val v = b.recycler.findViewHolderForAdapterPosition(enfocar)?.itemView ?: return@postDelayed
+			if (lectorActivo()) v.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
+		}, 300)
 	}
 
 	/**
@@ -532,17 +555,17 @@ class ServidorActivity : AppCompatActivity() {
 	 * 409 y «confirmar», se pregunta y se repite con "confirmado": true.
 	 */
 	private fun accion(metodo: String, ruta: String, cuerpo: JSONObject?) {
-		lifecycleScope.launch {
+		unaVez("$metodo $ruta") {
 			val r = try {
 				conEspera(nombre, getString(R.string.espera_un_momento)) { cliente.pedir(metodo, ruta, cuerpo) }
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: ClienteServidor.ErrorServidor) {
 				val d = e.decision
-				if (d is Interprete.Decision.Confirmar) return@launch preguntar(d.json) { accion(metodo, ruta, (cuerpo ?: JSONObject()).put("confirmado", true)) }
-				return@launch manejar(d, getString(R.string.srv_no_se_pudo)) { accion(metodo, ruta, cuerpo) }
+				if (d is Interprete.Decision.Confirmar) return@unaVez preguntar(d.json) { accion(metodo, ruta, (cuerpo ?: JSONObject()).put("confirmado", true)) }
+				return@unaVez manejar(d, getString(R.string.srv_no_se_pudo)) { accion(metodo, ruta, cuerpo) }
 			} catch (e: Exception) {
-				return@launch avisar(getString(R.string.srv_sin_conexion), mostrar = true)
+				return@unaVez avisar(getString(R.string.srv_sin_conexion), mostrar = true)
 			}
 			terminada(r)
 		}
@@ -571,7 +594,10 @@ class ServidorActivity : AppCompatActivity() {
 	 * ventana sigue abierta hasta que el servidor lo acepta: con 422, su error
 	 * sale en el campo y el foco vuelve a él.
 	 */
-	private fun formularioTexto(titulo: String, inicial: String, maximo: Int, enviarTexto: suspend (String) -> Interprete.Decision?) {
+	/** Cómo fue un envío: hecho (se cierra el formulario), hay que corregir un campo, o no se hizo (sigue abierto con lo escrito). */
+	private class Envio(val hecho: Boolean, val corregir: Interprete.Decision.Corregir? = null)
+
+	private fun formularioTexto(titulo: String, inicial: String, maximo: Int, enviarTexto: suspend (String) -> Envio) {
 		val (cTexto, texto) = campoTexto(titulo, inicial)
 		texto.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
 		texto.minLines = 3
@@ -595,54 +621,81 @@ class ServidorActivity : AppCompatActivity() {
 		boton.setOnClickListener {
 			boton.isEnabled = false
 			lifecycleScope.launch {
-				val d = try {
+				val r = try {
 					enviarTexto(texto.text.toString())
 				} finally {
 					boton.isEnabled = true
 				}
-				if (d is Interprete.Decision.Corregir) {
-					cTexto.error = d.texto ?: getString(R.string.srv_revisa_campo)
-					texto.requestFocus()
-				} else dialogo.dismiss()
+				val c = r.corregir
+				when {
+					r.hecho -> dialogo.dismiss()
+					c != null -> {
+						cTexto.error = c.texto ?: getString(R.string.srv_revisa_campo)
+						texto.requestFocus()
+					}
+				}
 			}
 		}
 	}
 
-	/** Envía un formulario: devuelve la decisión si hay que corregir un campo (la ventana sigue abierta); si no, null. */
-	private suspend fun enviar(metodo: String, ruta: String, cuerpo: JSONObject): Interprete.Decision? {
+	/**
+	 * Envía un formulario. Con 422, el campo que hay que corregir; con 409, se
+	 * pregunta y se repite con "confirmado": true; con un error (también si hay
+	 * que volver a entrar) el formulario sigue abierto con lo escrito.
+	 */
+	private suspend fun enviar(metodo: String, ruta: String, cuerpo: JSONObject): Envio {
 		val r = try {
 			conEspera(nombre, getString(R.string.srv_enviando)) { cliente.pedir(metodo, ruta, cuerpo) }
 		} catch (e: CancellationException) {
 			throw e
 		} catch (e: ClienteServidor.ErrorServidor) {
-			val d = e.decision
-			if (d is Interprete.Decision.Corregir) return d
-			if (d is Interprete.Decision.Confirmar) {
-				preguntar(d.json) { lifecycleScope.launch { enviar(metodo, ruta, cuerpo.put("confirmado", true)) } }
-				return null
+			return when (val d = e.decision) {
+				is Interprete.Decision.Corregir -> Envio(false, d)
+				is Interprete.Decision.Confirmar -> if (preguntarYEsperar(d.json)) enviar(metodo, ruta, cuerpo.put("confirmado", true)) else Envio(false)
+				else -> {
+					manejar(d, getString(R.string.srv_no_se_pudo)) {}
+					Envio(false)
+				}
 			}
-			manejar(d, getString(R.string.srv_no_se_pudo)) {}
-			return null
 		} catch (e: Exception) {
 			avisar(getString(R.string.srv_sin_conexion), mostrar = true)
-			return null
+			return Envio(false)
 		}
 		terminada(r)
-		return null
+		return Envio(true)
+	}
+
+	/** preguntar(), esperando la respuesta: true si se acepta. */
+	private suspend fun preguntarYEsperar(json: JSONObject): Boolean = kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+		val c = json.optJSONObject("confirmar")
+		var respondido = false
+		fun responder(si: Boolean) {
+			if (respondido) return
+			respondido = true
+			if (cont.isActive) cont.resumeWith(Result.success(si))
+		}
+		val d = MaterialAlertDialogBuilder(this)
+			.setTitle(c?.let { Interprete.texto(it, "pregunta") } ?: nombre)
+			.apply { c?.let { Interprete.texto(it, "explicacion") }?.let { setMessage(it) } }
+			.setPositiveButton(c?.let { Interprete.texto(it, "boton") } ?: getString(R.string.aceptar)) { _, _ -> responder(true) }
+			.setNegativeButton(R.string.cancelar) { _, _ -> responder(false) }
+			.setOnDismissListener { responder(false) }
+			.show()
+		cont.invokeOnCancellation { d.dismiss() }
 	}
 
 	// --- Kindle y descargas ---------------------------------------------------------------------
 
 	private fun enviarKindle(id: Long) {
-		lifecycleScope.launch {
+		unaVez("kindle $id") {
 			val r = try {
 				conEspera(getString(R.string.srv_kindle), getString(R.string.srv_enviando_kindle)) { cliente.pedir("POST", RutasApi.kindle(id)) }
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: ClienteServidor.ErrorServidor) {
-				return@launch manejar(e.decision, getString(R.string.srv_kindle_fallo)) { enviarKindle(id) }
+				return@unaVez manejar(e.decision, getString(R.string.srv_kindle_fallo)) { enviarKindle(id) }
 			} catch (e: Exception) {
-				return@launch avisar(getString(R.string.srv_sin_conexion), mostrar = true)
+				return@unaVez avisar(getString(R.string.srv_sin_conexion), mostrar = true)
 			}
 			terminada(r)
 		}
@@ -674,7 +727,7 @@ class ServidorActivity : AppCompatActivity() {
 	}
 
 	private fun descargarYa(o: JSONObject, d: JSONObject, ruta: String, base: String) {
-		lifecycleScope.launch {
+		unaVez("descarga $ruta") {
 			val av = Avance()
 			val titulo = o.optString("titulo")
 			val autor = juntar(autores(o).map { it.optString("nombre") })
@@ -709,9 +762,9 @@ class ServidorActivity : AppCompatActivity() {
 			} catch (e: CancellationException) {
 				throw e
 			} catch (e: ClienteServidor.ErrorServidor) {
-				return@launch manejar(e.decision, getString(R.string.srv_no_se_pudo_descargar)) { descargarYa(o, d, ruta, base) }
+				return@unaVez manejar(e.decision, getString(R.string.srv_no_se_pudo_descargar)) { descargarYa(o, d, ruta, base) }
 			} catch (e: Exception) {
-				return@launch avisar(getString(R.string.error_descarga, e.message.orEmpty()), mostrar = true)
+				return@unaVez avisar(getString(R.string.error_descarga, textoError(e)), mostrar = true)
 			}
 			avisar(getString(R.string.libro_descargado, titulo))
 			Abiertos.abrirPantalla(this@ServidorActivity, id)
@@ -725,7 +778,7 @@ class ServidorActivity : AppCompatActivity() {
 	 */
 	private fun descargarTodo(texto: String, ruta: String) {
 		confirmar(getString(R.string.srv_descargar_todo_seguro, texto), getString(R.string.opds_descargar)) {
-			lifecycleScope.launch {
+			unaVez("todo $ruta") {
 				val av = Avance()
 				val n = try {
 					conEspera(getString(R.string.srv_descargar_todo), texto, av) {
@@ -743,17 +796,32 @@ class ServidorActivity : AppCompatActivity() {
 									}
 								}
 								var anadidos = 0
-								java.util.zip.ZipFile(zip).use { z ->
+								// Nombres en UTF-8 o, si no lo son, en la codificación antigua de los ZIP
+								val primero = java.util.zip.ZipFile(zip, Charsets.UTF_8)
+								val z = try {
+									primero.also { it.entries().toList() }
+								} catch (e: IllegalArgumentException) {
+									runCatching { primero.close() }
+									java.util.zip.ZipFile(zip, java.nio.charset.Charset.forName("IBM437"))
+								}
+								z.use { zip2 ->
 									for (e in z.entries()) {
-										if (e.isDirectory) continue
-										val nombreArchivo = NombreDescarga.limpiar(e.name.substringAfterLast('/'))
-										val formato = Formato.deExtension(nombreArchivo.substringAfterLast('.', ""))
-										if (formato == Formato.DESCONOCIDO || nombreArchivo.isBlank()) continue
-										val destino = File(carpeta(), nombreArchivo)
-										z.getInputStream(e).use { ent -> destino.outputStream().use { ent.copyTo(it) } }
-										BaseDatos.obtener(this@ServidorActivity).anadirLibro(Uri.fromFile(destino).toString(), destino.name,
-											destino.nameWithoutExtension, "", formato.name, formato.audio, destino.length(), null)
-										anadidos++
+										try {
+											if (e.isDirectory) continue
+											val nombreArchivo = NombreDescarga.limpiar(e.name.substringAfterLast('/'))
+											val ext = nombreArchivo.substringAfterLast('.', "")
+											val formato = Formato.deExtension(ext)
+											if (formato == Formato.DESCONOCIDO || nombreArchivo.isBlank()) continue
+											// Con el mismo nombre es el mismo libro: se sustituye (y en la biblioteca no se repite)
+											val destino = File(carpeta(), nombreArchivo)
+											z.getInputStream(e).use { ent -> destino.outputStream().use { ent.copyTo(it) } }
+											BaseDatos.obtener(this@ServidorActivity).anadirLibro(Uri.fromFile(destino).toString(), destino.name,
+												destino.nameWithoutExtension, "", formato.name, formato.audio, destino.length(), null)
+											anadidos++
+										} catch (ex: Exception) {
+											if (ex is CancellationException) throw ex
+											// Esta entrada no se puede leer: las demás sí
+										}
 									}
 								}
 								anadidos
@@ -765,9 +833,9 @@ class ServidorActivity : AppCompatActivity() {
 				} catch (e: CancellationException) {
 					throw e
 				} catch (e: ClienteServidor.ErrorServidor) {
-					return@launch manejar(e.decision, getString(R.string.srv_no_se_pudo_descargar)) { descargarTodo(texto, ruta) }
+					return@unaVez manejar(e.decision, getString(R.string.srv_no_se_pudo_descargar)) { descargarTodo(texto, ruta) }
 				} catch (e: Exception) {
-					return@launch avisar(getString(R.string.error_descarga, e.message.orEmpty()), mostrar = true)
+					return@unaVez avisar(getString(R.string.error_descarga, textoError(e)), mostrar = true)
 				}
 				mensaje(getString(R.string.srv_descargar_todo), resources.getQuantityString(R.plurals.srv_libros_anadidos, n, n))
 			}
@@ -916,7 +984,7 @@ class ServidorActivity : AppCompatActivity() {
 		MaterialAlertDialogBuilder(this)
 			.setTitle(R.string.srv_pedir_libro)
 			.setMessage(texto.ifBlank { getString(R.string.srv_ya_pedido) })
-			.apply { Interprete.texto(json, "boton")?.let { b -> setPositiveButton(b) { _, _ -> pedirIgual() } } }
+			.setPositiveButton(Interprete.texto(json, "boton") ?: getString(R.string.srv_pedir_igual)) { _, _ -> pedirIgual() }
 			.apply { if (opciones.isNotEmpty()) setNeutralButton(R.string.srv_ver) { _, _ -> elegir(getString(R.string.srv_ver), opciones) } }
 			.setNegativeButton(R.string.cancelar, null)
 			.show()
@@ -947,7 +1015,7 @@ class ServidorActivity : AppCompatActivity() {
 		if (n != null && n.forma != Forma.INICIO) botones += boton(getString(R.string.subir)) { subir() }
 		botones += boton(getString(R.string.buscar)) { buscar() }
 		val ruta = n?.ruta.orEmpty()
-		if (ruta.contains("/generos/") || ruta.contains("/autores/")) botones += boton(getString(R.string.srv_ordenar)) { ordenar() }
+		if (RutasApi.esOrdenable(ruta)) botones += boton(getString(R.string.srv_ordenar)) { ordenar() }
 		if (ruta.contains("/recomiendame")) {
 			botones += boton(getString(R.string.srv_otros)) { recargar() }
 			botones += boton(getString(R.string.srv_cuantos, cuantosRecomiendame)) { elegirCuantos() }
@@ -981,7 +1049,12 @@ class ServidorActivity : AppCompatActivity() {
 		o += getString(R.string.opds_cerrar_sesion) to {
 			confirmar(getString(R.string.srv_salir_seguro, nombre), getString(R.string.opds_cerrar_sesion)) {
 				lifecycleScope.launch {
-					runCatching { conEspera(nombre, getString(R.string.espera_un_momento)) { cliente.salir() } }.onFailure { if (it is CancellationException) throw it }
+					try {
+						conEspera(nombre, getString(R.string.espera_un_momento)) { cliente.salir() }
+					} catch (e: CancellationException) {
+						if (!kotlinx.coroutines.currentCoroutineContext()[Job]!!.isActive) throw e
+					} catch (_: Exception) {
+					}
 					avisar(getString(R.string.opds_sesion_cerrada, nombre))
 					finish()
 				}
@@ -1077,10 +1150,11 @@ class ServidorActivity : AppCompatActivity() {
 				}
 			})
 			ViewCompat.setAccessibilityHeading(v.f.root, fila is Fila.Encabezado)
-			v.f.root.accionesAccesibles(acciones, com.xebolax.lector.ui.ZonaAcciones.SERVIDOR)
+			val conFila = acciones.map { (t, f) -> t to { pila.lastOrNull()?.abierta = v.bindingAdapterPosition.coerceAtLeast(0); f() } }
+			v.f.root.accionesAccesibles(conFila, com.xebolax.lector.ui.ZonaAcciones.SERVIDOR)
 			v.f.root.setOnLongClickListener {
 				if (acciones.isEmpty()) false else {
-					elegir(texto.take(60), acciones)
+					elegir(texto.take(60), conFila)
 					true
 				}
 			}
