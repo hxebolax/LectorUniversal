@@ -44,7 +44,7 @@ La app tiene cinco **secciones**, como cinco apps en una: Biblioteca, Compartido
 
 #### Portada
 
-La app se abre en la **Portada**: lo más a mano de cada sección en una sola pantalla (los libros que estás leyendo, los episodios a medias, en la cola o nuevos, las últimas noticias sin leer y tus emisoras favoritas). Cada sección empieza con un encabezado, para saltar de una a otra con TalkBack, que abre la sección entera. Atrás desde cualquier sección vuelve a la Portada, y desde la Portada sale de la app. En Ajustes eliges el orden de las secciones (el del menú lateral, la Portada y las estadísticas) y cuáles salen en la Portada.
+La app se abre en la **Portada** (o, si lo eliges en Ajustes, directamente en una sección o en la última que usaste, y el icono tiene accesos directos a cada sección): lo más a mano de cada sección en una sola pantalla (los libros que estás leyendo, los episodios a medias, en la cola o nuevos, las últimas noticias sin leer y tus emisoras favoritas). Cada sección empieza con un encabezado, para saltar de una a otra con TalkBack, que abre la sección entera. Atrás desde cualquier sección vuelve a la Portada (o sale, desde la sección en la que se abre la app, si así lo eliges), y desde la Portada sale de la app. En Ajustes eliges el orden de las secciones (el del menú lateral, la Portada y las estadísticas) y cuáles salen en la Portada.
 
 Las **estadísticas** (menú lateral) son de todas las secciones: tiempo leyendo, escuchando podcasts o la radio y con las noticias, hoy, en 7 días, este mes y en total, con rachas y lo más leído o escuchado.
 
@@ -53,6 +53,8 @@ Las **estadísticas** (menú lateral) son de todas las secciones: tiempo leyendo
 - **Formatos**: EPUB 2 y 3, PDF (también escaneados, con reconocimiento de texto sin internet), Word (DOCX y DOC antiguo), OpenDocument (ODT, ODS, ODP), RTF, texto, HTML, Markdown, FictionBook (FB2), Kindle (MOBI, AZW, AZW3, PRC, PDB), CHM, PowerPoint, Excel, CSV, cómics (CBZ), ZIP, **DAISY 2.02 y 3**, **EPUB 3 con narración sincronizada**, **libros en braille** (BRA y BAN de la ONCE, BRF y PEF, pasados a texto) y audiolibros **M4B y MP3** con capítulos.
 - Pestañas Leyendo, Biblioteca (con carpetas), Marcadores y Catálogos (OPDS y bibliotecas web como Tiflolibros o la Biblioteca Digital de la ONCE).
 - **Catálogos OPDS 1.2 y 2.0 completos**: añade cualquier catálogo (Calibre, Calibre-Web, Kavita, Komga, COPS, Stump, Grimmory, Project Gutenberg, Open Library…) con su dirección o la portada de tu servidor; entrar con usuario y contraseña (HTTP Basic, Digest y OAuth de Authentication for OPDS, con el documento de autenticación del catálogo); grupos, filtros y órdenes, atajos (novedades, populares, tu estantería…), páginas, búsqueda avanzada por título y autor, buscar en todos tus catálogos a la vez, ficha completa del libro, préstamos, muestras, compra en la web, cómics por streaming (OPDS-PSE), registros de catálogos, descargar todos los libros de una lista, aviso de DRM y catálogos sugeridos.
+- **Servidores de biblioteca** con su propia API para apps: listas Quiero leer y Leídos, notas, comentarios, recomendaciones, peticiones, seguimiento de series y autores, envío al Kindle y Recomiéndame algo, con los códigos de sesión cifrados con el llavero de Android y fuera de las copias.
+- **Ordenar** por título, autor, nombre del archivo (sin mirar los metadatos), fecha, progreso, formato o tamaño, con orden natural («Capítulo 2» antes que «Capítulo 10»), orden inverso y, si quieres, el nombre del archivo en lugar del título. La vista elegida (por carpetas, autores, series, colecciones…) se recuerda al volver a abrir la app.
 - **Tipos**: Libros, Documentos, Audiolibros, Páginas web y los tipos propios que crees, cada uno en su pestaña arriba de la Biblioteca y con sus carpetas. Las pestañas se ven siempre enteras (las que no caben van a «Más») y se ordenan, ocultan o crean en Ajustes.
 - Escanear documentos con la cámara con guía de voz y, opcionalmente, buscar todos los libros del dispositivo estén donde estén.
 - Carpetas vigiladas, colecciones, series, estadísticas de lectura y sincronización con tu propio servidor (WebDAV).
@@ -72,7 +74,7 @@ Las **estadísticas** (menú lateral) son de todas las secciones: tiempo leyendo
 
 #### Reproductor de audio
 
-- Audiolibros, DAISY, podcasts y el audio de las noticias con el mismo reproductor: capítulos, niveles DAISY, páginas, frases, marcadores, velocidad del 25 al 400 % sin cambiar el tono, saltar silencios, refuerzo de volumen y temporizador con bajada de volumen.
+- Audiolibros, DAISY, podcasts y el audio de las noticias con el mismo reproductor: capítulos, niveles DAISY, páginas, frases, marcadores, velocidad del 25 al 400 % sin cambiar el tono, saltar silencios, refuerzo de volumen, temporizador con bajada de volumen y **ecualizador de 10 bandas** propio (también para la radio) con 3 ajustes guardados, curvas ya hechas y un ajuste distinto por clase de audio, que nunca cambia la voz que lee los documentos.
 
 #### Compartidos
 
@@ -223,10 +225,11 @@ Código en Kotlin, en `app/src/main/java/com/xebolax/lector/`, con identificador
 | `formatos/` | Un lector por formato (`LectorEpub`, `LectorPdf`, `LectorDaisy`…), reconocimiento del formato, HTML → bloques y caché de libros convertidos. |
 | `lectura/` | Pantalla de lectura, navegación por elementos y controles ajustables para TalkBack. |
 | `voz/` | Lectura en voz alta (`LectorVoz`, `ServicioVoz`), voz propia de cada libro y de las noticias (`PerfilVoz`, `VozPerfilActivity`), pronunciación y exportar a audio. |
-| `audio/` | Reproductor común (`ControlAudio`, `ServicioAudio` con Media3), su pantalla y el **mini reproductor** (`Sonando`). |
+| `audio/` | Reproductor común (`ControlAudio`, `ServicioAudio` con Media3), su pantalla, el **mini reproductor** (`Sonando`), la mezcla en mono y el **ecualizador** de 10 bandas (`Ecualizador`, filtros propios dentro del reproductor, y `EcualizadorActivity`). |
 | `biblioteca/`, `datos/` | Añadir archivos y carpetas; base de datos de la biblioteca, tipos de contenido y tipos propios (`TipoContenido.kt`), país del usuario (`Pais`), ajustes y actividad de cada sección para las estadísticas (`Actividad`). |
 | `compartidos/` | Sección Compartidos: lo que llega de otras apps o de internet (`Compartidos`, `CompartidosActivity`). |
 | `catalogo/` | Catálogos OPDS y bibliotecas web. |
+| `servidor/` | Cliente de los servidores de biblioteca (API propia para apps): rutas, intérprete de respuestas, sesión y pantalla. |
 | `podcast/` | Sección Podcasts (base de datos propia `podcasts.db`). |
 | `rss/` | Sección Noticias (base de datos propia `rss.db`), artículo completo y sincronización. |
 | `radio/` | Sección Radio: cliente de radio-browser.info, base de datos `radio.db`, reproductor en directo, grabación, despertador y `Flujos` (qué hay en una dirección y buscar el sonido en la web de una emisora). |
@@ -234,7 +237,7 @@ Código en Kotlin, en `app/src/main/java/com/xebolax/lector/`, con identificador
 | `ia/`, `ocr/` | Inteligencia artificial y reconocimiento de texto; descripciones de imágenes guardadas (`Descripciones`) y describir todas las de un libro (`ServicioDescribir`, `DescribirTodoActivity`). |
 | `paquete/` | Paquetes .vupaq del Visor Universal de Windows: anclas portables (`Anclas`, el mismo algoritmo que el Visor), importar y exportar (`Paquete`) y su pantalla (`PaqueteActivity`). |
 | `sincronizacion/`, `actualizaciones/` | Sincronización WebDAV y actualizaciones de la app (servidor propio, GitHub o una dirección personalizada). |
-| `ui/` | Portada (`PortadaActivity`), Biblioteca (`BibliotecaActivity`), secciones, orden y menú lateral (`Secciones.kt`), estadísticas, ajustes, acciones de TalkBack, foco y ayudantes comunes. |
+| `ui/` | Portada (`PortadaActivity`), Biblioteca (`BibliotecaActivity`), secciones, orden y menú lateral (`Secciones.kt`), dónde se abre la app y accesos directos del icono (`Arranque`), estadísticas, ajustes, acciones de TalkBack, foco y ayudantes comunes. |
 
 Pruebas en `app/src/test` (JVM) y `app/src/androidTest` (dispositivo). Herramientas de Windows en `herramientas/` (preparar el entorno y publicar).
 

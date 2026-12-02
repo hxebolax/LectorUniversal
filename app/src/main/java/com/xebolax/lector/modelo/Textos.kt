@@ -101,11 +101,39 @@ object Textos {
 		}
 		return utf8 ?: run {
 			// No es UTF-8: Windows (lo habitual) o MS-DOS (TXT antiguos, CP850 o CP437); gana la que dé texto con sentido
-			val candidatas = listOf(alternativa, "IBM850", "IBM437").mapNotNull { runCatching { Charset.forName(it) }.getOrNull() }.distinct()
 			val muestra = bytes.copyOf(minOf(bytes.size, 64 * 1024))
+			// Con líneas de recuadros (╔════╗) es de MS-DOS seguro: leídas como Windows parecen «ÉÍÍÍ» y sumarían como tildes
+			val dos = lineasDeCajas(muestra)
+			val candidatas = (if (dos) listOf("IBM850", "IBM437") else listOf(alternativa, "IBM850", "IBM437"))
+				.mapNotNull { runCatching { Charset.forName(it) }.getOrNull() }.distinct()
 			val mejor = candidatas.maxByOrNull { puntuacion(String(muestra, it)) } ?: Charsets.ISO_8859_1
 			String(bytes, mejor)
 		}
+	}
+
+	/**
+	 * ¿Hay líneas de recuadros de MS-DOS? El mismo byte de dibujo de cajas
+	 * repetido (═══, ───, ░░░). En texto casi todo ASCII basta una racha de 4;
+	 * si hay muchos bytes altos, hacen falta 8 (como en Paperback, #1359).
+	 */
+	internal fun lineasDeCajas(b: ByteArray): Boolean {
+		val altos = b.count { it < 0 }
+		if (altos == 0) return false
+		val largo = if (altos * 2 < b.size) 4 else 8
+		var racha = 0
+		var anterior = -1
+		for (x in b) {
+			val v = x.toInt() and 0xFF
+			val caja = v in 0xB0..0xDF || v == 0xF9 || v == 0xFA || v == 0xFE
+			racha = when {
+				caja && v == anterior -> racha + 1
+				caja -> 1
+				else -> 0
+			}
+			anterior = v
+			if (racha >= largo) return true
+		}
+		return false
 	}
 
 	private val RANGO_CAJAS = '\u2500'..'\u259F'

@@ -3,6 +3,16 @@ El texto de la versión que se publica se muestra en la app al ofrecer la actual
 Para una versión nueva: sube versionCode y versionName en app\build.gradle.kts,
 añade aquí su sección y usa la opción 8 de compilar.bat.
 
+== 1.0.17
+- Ecualizador de 10 bandas para audiolibros, podcasts y radio, que nunca cambia la voz que lee los documentos: encendido o apagado, 3 ajustes guardados con el nombre que quieras, curvas ya hechas (Voz clara, Música, Más graves…), preamplificación y, si quieres, un ajuste distinto para cada clase de audio. Está en Más opciones del reproductor, en el botón Ecualizador de la radio y en Ajustes.
+- Biblioteca: nuevo orden por nombre del archivo, sin mirar el título y el autor de dentro, y Orden inverso. Por título, autor y archivo el orden es natural: «Capítulo 2» antes que «Capítulo 10» y las letras con tilde junto a las demás.
+- Biblioteca: Ver el nombre del archivo en lugar del título (Más opciones o Ajustes, Biblioteca).
+- Biblioteca: lo que eliges en Mostrar (por carpetas, autores, series, colecciones…) se recuerda al cerrar y volver a abrir la app. En Ajustes, Biblioteca, también puedes elegir que salga siempre de una forma.
+- Abrir la app directamente en una sección (Ajustes, Portada y secciones): la Portada, la última que usaste, o siempre la Biblioteca, Compartidos, Podcasts, Noticias o la Radio, y elegir si Atrás en esa sección sale de la app o va a la Portada. Además, al mantener pulsado el icono de la app salen accesos directos a cada sección.
+- Servidores de biblioteca: además de OPDS, la app se conecta a las bibliotecas que tienen su propia conexión para apps, con tus listas (Quiero leer, Leídos), notas, comentarios, recomendaciones, peticiones, seguimiento de series y autores, envío al Kindle y Recomiéndame algo. Se añaden con Añadir catálogo y su dirección; la contraseña no se guarda, solo los códigos de sesión, cifrados en el móvil y fuera de las copias.
+- Catálogos OPDS: antes de mandar tu contraseña a una dirección http:// (sin cifrar), la app te pregunta; respeta el tiempo de espera que pide el servidor, enseña su mensaje de error y no prueba más direcciones con tu contraseña si el servidor la rechaza.
+- Los TXT antiguos de MS-DOS con recuadros dibujados y pocas tildes ya no se abren con letras raras.
+
 == 1.0.16
 - Catálogos OPDS completos, versiones 1.2 y 2.0: puedes añadir cualquier catálogo OPDS con su dirección y, si lo pide, tu usuario y contraseña (también escritos en la dirección). Si pones la portada de tu servidor, la app encuentra sola su catálogo (Calibre, Calibre-Web, Kavita, Komga, COPS, Stump, Grimmory…).
 - Entrar con tu cuenta en los catálogos que lo piden: usuario y contraseña con HTTP Basic y Digest (el servidor de Calibre), y catálogos con permiso propio OAuth, con los nombres de campo, la explicación y los enlaces para crear una cuenta o pedir ayuda que dé cada catálogo. Puedes recordarlos en el móvil o solo hasta cerrar la app, y Cerrar la sesión cuando quieras.
