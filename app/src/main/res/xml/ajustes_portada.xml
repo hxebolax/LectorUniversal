@@ -2,6 +2,24 @@
 <!-- Ajustes, Portada y secciones -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
+	<ListPreference
+		android:key="seccion_inicio"
+		android:title="@string/aj_seccion_inicio"
+		android:entries="@array/seccion_inicio_nombres"
+		android:entryValues="@array/seccion_inicio_valores"
+		android:defaultValue="portada"
+		app:useSimpleSummaryProvider="true" />
+	<ListPreference
+		android:key="atras_inicio"
+		android:title="@string/aj_atras_inicio"
+		android:entries="@array/atras_inicio_nombres"
+		android:entryValues="@array/atras_inicio_valores"
+		android:defaultValue="salir"
+		app:useSimpleSummaryProvider="true" />
+	<Preference
+		android:key="seccion_inicio_explicacion"
+		android:selectable="false"
+		android:summary="@string/aj_seccion_inicio_desc" />
 	<Preference
 		android:key="ir_orden_secciones"
 		android:title="@string/aj_orden_secciones"

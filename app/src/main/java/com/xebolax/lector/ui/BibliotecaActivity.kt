@@ -481,6 +481,14 @@ class BibliotecaActivity : AppCompatActivity() {
 
 	override fun onPrepareOptionsMenu(menu: Menu): Boolean {
 		menu.findItem(R.id.menu_orden)?.isVisible = pestana == R.id.pestana_biblioteca
+		menu.findItem(R.id.menu_orden_inverso)?.apply {
+			isVisible = pestana == R.id.pestana_biblioteca
+			isChecked = Preferencias(this@BibliotecaActivity).ordenInverso
+		}
+		menu.findItem(R.id.menu_nombre_archivo)?.apply {
+			isVisible = pestana == R.id.pestana_biblioteca || pestana == R.id.pestana_recientes
+			isChecked = Preferencias(this@BibliotecaActivity).nombreArchivo
+		}
 		menu.findItem(R.id.menu_revisar)?.isVisible = Preferencias(this).carpetasVigiladas.isNotEmpty()
 		menu.findItem(R.id.menu_vaciar_recientes)?.isVisible = pestana == R.id.pestana_recientes
 		return super.onPrepareOptionsMenu(menu)
@@ -506,6 +514,18 @@ class BibliotecaActivity : AppCompatActivity() {
 					p.ordenBiblioteca = Orden.entries[i]
 					supportFragmentManager.fragments.filterIsInstance<LibrosFragment>().forEach { it.recargar() }
 				}
+			}
+			R.id.menu_orden_inverso -> {
+				val p = Preferencias(this)
+				p.ordenInverso = !p.ordenInverso
+				supportFragmentManager.fragments.filterIsInstance<LibrosFragment>().forEach { it.recargar() }
+				avisar(getString(if (p.ordenInverso) R.string.orden_inverso_si else R.string.orden_inverso_no), mostrar = false)
+			}
+			R.id.menu_nombre_archivo -> {
+				val p = Preferencias(this)
+				p.nombreArchivo = !p.nombreArchivo
+				supportFragmentManager.fragments.filterIsInstance<LibrosFragment>().forEach { it.recargar() }
+				avisar(getString(if (p.nombreArchivo) R.string.nombre_archivo_si else R.string.nombre_archivo_no), mostrar = false)
 			}
 			R.id.menu_revisar -> revisar()
 			R.id.menu_vaciar_recientes -> confirmar(getString(R.string.confirmar_vaciar_leyendo), getString(R.string.vaciar)) {

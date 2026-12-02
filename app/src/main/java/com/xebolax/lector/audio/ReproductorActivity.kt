@@ -792,6 +792,7 @@ class ReproductorActivity : AppCompatActivity() {
 					ControlAudio.aplicarRefuerzo()
 				}
 			}
+			R.id.menu_ecualizador -> EcualizadorActivity.abrir(this)
 			R.id.menu_informacion -> informacion()
 			R.id.menu_detener -> {
 				ControlAudio.detener()

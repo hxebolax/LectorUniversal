@@ -29,4 +29,91 @@
 	<string name="pod_subtitulos_esperando">Captions: waiting for the first sentence…</string>
 	<string name="pod_subtitulos_activados">Captions on: TalkBack reads each sentence as it plays.</string>
 	<string name="pod_subtitulos_desactivados">Captions off.</string>
+
+	<!-- 1.0.17: ecualizador, orden de la Biblioteca y sección de inicio -->
+	<string name="eq_titulo">Equalizer</string>
+	<string name="eq_ajustes_desc">10 bands for audiobooks, podcasts and radio (does not change the voice that reads documents)</string>
+	<string name="eq_explicacion">Changes the sound of audiobooks, podcasts and radio. It does not affect the voice that reads documents. You have 3 saved presets: choose which one is used and change its bands; you hear it right away.</string>
+	<string name="eq_activar">Equalizer on</string>
+	<string name="eq_ajuste_n">Preset %1$d</string>
+	<string name="eq_en_uso">Preset in use: %1$s</string>
+	<string name="eq_elegir_en_uso">Preset in use</string>
+	<string name="eq_bandas_de">Bands of %1$s</string>
+	<string name="eq_banda_valor">%1$s: %2$s</string>
+	<string name="eq_cero">0 decibels</string>
+	<string name="eq_previo">Preamp</string>
+	<string name="eq_compensar">Lower the volume by what the highest band adds, so it does not distort</string>
+	<string name="eq_cargar_curva">Load a ready-made curve into this preset</string>
+	<string name="eq_curva_cargada">%1$s loaded into %2$s</string>
+	<string name="eq_renombrar">Rename this preset</string>
+	<string name="eq_a_cero">Set all bands to zero</string>
+	<string name="eq_puesto_a_cero">Bands set to zero</string>
+	<string name="eq_del_sistema">Open the system equalizer</string>
+	<string name="eq_por_clase">For each kind of audio</string>
+	<string name="eq_por_clase_explicacion">Each kind of audio can use the preset in use, a fixed one or none: for example, one for voice in podcasts and another for music on the radio.</string>
+	<string name="eq_ambito_boton">%1$s: %2$s</string>
+	<string name="eq_ambito_libros">Audiobooks</string>
+	<string name="eq_ambito_podcasts">Podcasts and news audio</string>
+	<string name="eq_ambito_radio">Radio</string>
+	<string name="eq_el_en_uso">The preset in use</string>
+	<string name="eq_sin_ecualizador">No equalizer</string>
+	<string name="eq_plano">Flat</string>
+	<string name="eq_voz_clara">Clear voice</string>
+	<string name="eq_audiolibro">Soft audiobook</string>
+	<string name="eq_mas_graves">More bass</string>
+	<string name="eq_mas_agudos">More treble</string>
+	<string name="eq_musica">Music</string>
+	<string name="eq_altavoz">Phone speaker</string>
+	<string name="eq_menos_ruido">Less background noise</string>
+	<string name="orden_inverso">Reverse order</string>
+	<string name="orden_inverso_si">Reverse order on</string>
+	<string name="orden_inverso_no">Reverse order off</string>
+	<string name="ver_nombre_archivo">Show the file name instead of the title</string>
+	<string name="nombre_archivo_si">Showing the file name</string>
+	<string name="nombre_archivo_no">Showing the book title</string>
+	<string name="aj_orden_inverso_desc">From Z to A, from oldest to newest…</string>
+	<string name="aj_nombre_archivo_desc">Library lists show the file name and, after it, the title inside the file if it is different</string>
+	<string name="aj_vista_inicio">When opening the Library, show</string>
+	<string name="aj_seccion_inicio">Open the app in</string>
+	<string name="aj_atras_inicio">Back in that section</string>
+	<string name="aj_seccion_inicio_desc">Home is still in the side menu. Long-pressing the app icon shows shortcuts to each section.</string>
+	<plurals name="eq_hercios">
+		<item quantity="one">%d hertz</item>
+		<item quantity="other">%d hertz</item>
+	</plurals>
+	<plurals name="eq_kilohercios">
+		<item quantity="one">%d kilohertz</item>
+		<item quantity="other">%d kilohertz</item>
+	</plurals>
+	<plurals name="eq_mas">
+		<item quantity="one">plus %d decibel</item>
+		<item quantity="other">plus %d decibels</item>
+	</plurals>
+	<plurals name="eq_menos">
+		<item quantity="one">minus %d decibel</item>
+		<item quantity="other">minus %d decibels</item>
+	</plurals>
+	<string-array name="vista_inicio_nombres">
+		<item>What you last chose in Show</item>
+		<item>By folders</item>
+		<item>Everything, no folders</item>
+		<item>Favorites</item>
+		<item>Reading</item>
+		<item>Authors</item>
+		<item>Series</item>
+		<item>Collections</item>
+	</string-array>
+	<string-array name="seccion_inicio_nombres">
+		<item>Home</item>
+		<item>The last section you used</item>
+		<item>Library</item>
+		<item>Shared</item>
+		<item>Podcasts</item>
+		<item>News</item>
+		<item>Radio</item>
+	</string-array>
+	<string-array name="atras_inicio_nombres">
+		<item>Exit the app</item>
+		<item>Go to Home</item>
+	</string-array>
 </resources>

@@ -128,6 +128,32 @@ enum class Orden(val sql: String) {
 	PROGRESO("progreso DESC, abierto DESC"),
 	FORMATO("formato, titulo COLLATE NOCASE"),
 	TAMANO("tamano DESC"),
+	/** El nombre del archivo tal cual, sin mirar los metadatos (título y autor de dentro). */
+	ARCHIVO("nombre COLLATE NOCASE"),
+}
+
+/**
+ * Orden natural para personas: «Capítulo 2» antes que «Capítulo 10», y sin
+ * separar mayúsculas, minúsculas ni letras con tilde («Álvaro» junto a «Alba»).
+ */
+object OrdenNaturalTexto : Comparator<String> {
+	private val TROZOS = Regex("\\d+|\\D+")
+	private val cotejo = java.text.Collator.getInstance().apply { strength = java.text.Collator.SECONDARY }
+
+	override fun compare(a: String, b: String): Int {
+		val x = TROZOS.findAll(a).map { it.value }.toList()
+		val y = TROZOS.findAll(b).map { it.value }.toList()
+		for (i in 0 until minOf(x.size, y.size)) {
+			val p = x[i]
+			val q = y[i]
+			val r = if (p[0].isDigit() && q[0].isDigit()) {
+				val n = p.trimStart('0').length.compareTo(q.trimStart('0').length)
+				if (n != 0) n else p.trimStart('0').compareTo(q.trimStart('0'))
+			} else synchronized(cotejo) { cotejo.compare(p, q) }
+			if (r != 0) return r
+		}
+		return x.size.compareTo(y.size).takeIf { it != 0 } ?: a.compareTo(b)
+	}
 }
 
 /**
@@ -348,10 +374,19 @@ class BaseDatos private constructor(contexto: Context) : SQLiteOpenHelper(contex
 			null -> donde
 			else -> "compartido = ${if (compartidos) 1 else 0}" + (donde?.let { " AND ($it)" } ?: "")
 		}
-		return readableDatabase.query("libros", null, condicion, argumentos, null, null, orden, limite).use { c ->
+		val lista = readableDatabase.query("libros", null, condicion, argumentos, null, null, orden, limite).use { c ->
 			val lista = ArrayList<Libro>(c.count)
 			while (c.moveToNext()) lista += c.libro()
 			lista
+		}
+		// Por título o por archivo, en orden natural (SQLite pondría «10» antes de «2» y «Á» detrás de «Z»)
+		return when (orden) {
+			Orden.TITULO.sql -> lista.sortedWith { a, b -> OrdenNaturalTexto.compare(a.tituloVisible, b.tituloVisible) }
+			Orden.ARCHIVO.sql -> lista.sortedWith { a, b -> OrdenNaturalTexto.compare(a.nombre, b.nombre) }
+			Orden.AUTOR.sql -> lista.sortedWith { a, b ->
+				OrdenNaturalTexto.compare(a.autor, b.autor).takeIf { it != 0 } ?: OrdenNaturalTexto.compare(a.tituloVisible, b.tituloVisible)
+			}
+			else -> lista
 		}
 	}
 

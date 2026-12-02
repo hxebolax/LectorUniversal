@@ -74,6 +74,14 @@ class AdaptadorLibros(
 
 	val filas: List<Fila> get() = currentList
 
+	/** Ver el nombre del archivo en lugar del título; al cambiar, se repintan todas las filas. */
+	var nombreArchivo = com.xebolax.lector.datos.Preferencias(contexto).nombreArchivo
+		set(valor) {
+			if (field == valor) return
+			field = valor
+			notifyItemRangeChanged(0, itemCount)
+		}
+
 	/** Libros seleccionados para hacer algo con todos a la vez. */
 	var seleccionados: Set<Long> = emptySet()
 		set(valor) {
@@ -141,12 +149,16 @@ class AdaptadorLibros(
 				val l = fila.libro
 				val tipo = l.tipoContenido
 				b.icono.setImageResource(tipo.icono)
-				b.titulo.text = l.tituloVisible
+				// El nombre del archivo en lugar del título (Ajustes, Biblioteca, o el menú de la Biblioteca); el título va después
+				val conArchivo = nombreArchivo && l.nombre.isNotBlank()
+				val nombre = if (conArchivo) l.nombre.substringBeforeLast('.').ifBlank { l.nombre } else l.tituloVisible
+				b.titulo.text = nombre
 				// La serie: «Episodios Nacionales, 3»
 				val serie = l.serie.takeIf { it.isNotBlank() }?.let { s ->
 					if (l.numeroSerie > 0) "$s, ${l.numeroSerie.toString().removeSuffix(".0")}" else s
 				}
 				val partes = listOfNotNull(
+					l.titulo.takeIf { conArchivo && it.isNotBlank() && !it.equals(nombre, ignoreCase = true) },
 					fila.nombreTipo.ifBlank { contexto.getString(tipo.nombre) }.takeIf { fila.conTipo },
 					l.autor.takeIf { it.isNotBlank() },
 					serie,
@@ -159,7 +171,7 @@ class AdaptadorLibros(
 				b.detalle.isVisible = true
 				b.progreso.isVisible = l.estado == Estado.LEYENDO
 				b.progreso.progress = l.progreso.toInt()
-				b.root.contentDescription = (listOf(l.tituloVisible) + partes).joinToString(", ")
+				b.root.contentDescription = (listOf(nombre) + partes).joinToString(", ")
 			}
 			is Fila.DeCompartido -> {
 				val l = fila.libro

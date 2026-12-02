@@ -30,4 +30,124 @@
 	<string name="pod_subtitulos_esperando">Subtítulos: esperando a la primera frase…</string>
 	<string name="pod_subtitulos_activados">Subtítulos activados: TalkBack lee cada frase según suena.</string>
 	<string name="pod_subtitulos_desactivados">Subtítulos desactivados.</string>
+
+	<!-- 1.0.17: ecualizador, orden de la Biblioteca y sección de inicio -->
+	<string name="eq_titulo">Ecualizador</string>
+	<string name="eq_ajustes_desc">10 bandas para audiolibros, podcasts y radio (no cambia la voz que lee los documentos)</string>
+	<string name="eq_explicacion">Cambia el sonido de los audiolibros, los podcasts y la radio. No afecta a la voz que lee los documentos. Tienes 3 ajustes guardados: elige cuál se usa y cambia sus bandas; se oye al momento.</string>
+	<string name="eq_activar">Ecualizador activado</string>
+	<string name="eq_ajuste_n">Ajuste %1$d</string>
+	<string name="eq_en_uso">Ajuste en uso: %1$s</string>
+	<string name="eq_elegir_en_uso">Ajuste en uso</string>
+	<string name="eq_bandas_de">Bandas de %1$s</string>
+	<string name="eq_banda_valor">%1$s: %2$s</string>
+	<string name="eq_cero">0 decibelios</string>
+	<string name="eq_previo">Preamplificación</string>
+	<string name="eq_compensar">Bajar el volumen lo que sube la banda más alta, para que no distorsione</string>
+	<string name="eq_cargar_curva">Cargar una curva ya hecha en este ajuste</string>
+	<string name="eq_curva_cargada">%1$s cargada en %2$s</string>
+	<string name="eq_renombrar">Cambiar el nombre de este ajuste</string>
+	<string name="eq_a_cero">Poner todas las bandas a cero</string>
+	<string name="eq_puesto_a_cero">Bandas a cero</string>
+	<string name="eq_del_sistema">Abrir el ecualizador del sistema</string>
+	<string name="eq_por_clase">Para cada clase de audio</string>
+	<string name="eq_por_clase_explicacion">Cada clase de audio puede usar el ajuste en uso, uno fijo o ninguno: por ejemplo, uno para voz en los podcasts y otro para música en la radio.</string>
+	<string name="eq_ambito_boton">%1$s: %2$s</string>
+	<string name="eq_ambito_libros">Audiolibros</string>
+	<string name="eq_ambito_podcasts">Podcasts y audio de noticias</string>
+	<string name="eq_ambito_radio">Radio</string>
+	<string name="eq_el_en_uso">El ajuste en uso</string>
+	<string name="eq_sin_ecualizador">Sin ecualizador</string>
+	<string name="eq_plano">Plano</string>
+	<string name="eq_voz_clara">Voz clara</string>
+	<string name="eq_audiolibro">Audiolibro suave</string>
+	<string name="eq_mas_graves">Más graves</string>
+	<string name="eq_mas_agudos">Más agudos</string>
+	<string name="eq_musica">Música</string>
+	<string name="eq_altavoz">Altavoz del móvil</string>
+	<string name="eq_menos_ruido">Menos ruido de fondo</string>
+	<string name="orden_inverso">Orden inverso</string>
+	<string name="orden_inverso_si">Orden inverso activado</string>
+	<string name="orden_inverso_no">Orden inverso desactivado</string>
+	<string name="ver_nombre_archivo">Ver el nombre del archivo en lugar del título</string>
+	<string name="nombre_archivo_si">Se ve el nombre del archivo</string>
+	<string name="nombre_archivo_no">Se ve el título del libro</string>
+	<string name="aj_orden_inverso_desc">De la Z a la A, de los más antiguos a los más nuevos…</string>
+	<string name="aj_nombre_archivo_desc">En las listas de la Biblioteca sale el nombre del archivo y, detrás, el título que trae dentro si es distinto</string>
+	<string name="aj_vista_inicio">Al abrir la Biblioteca, mostrar</string>
+	<string name="aj_seccion_inicio">Abrir la app en</string>
+	<string name="aj_atras_inicio">Atrás en esa sección</string>
+	<string name="aj_seccion_inicio_desc">La Portada sigue en el menú lateral. Al mantener pulsado el icono de la app salen accesos directos a cada sección.</string>
+	<plurals name="eq_hercios">
+		<item quantity="one">%d hercio</item>
+		<item quantity="other">%d hercios</item>
+	</plurals>
+	<plurals name="eq_kilohercios">
+		<item quantity="one">%d kilohercio</item>
+		<item quantity="other">%d kilohercios</item>
+	</plurals>
+	<plurals name="eq_mas">
+		<item quantity="one">más %d decibelio</item>
+		<item quantity="other">más %d decibelios</item>
+	</plurals>
+	<plurals name="eq_menos">
+		<item quantity="one">menos %d decibelio</item>
+		<item quantity="other">menos %d decibelios</item>
+	</plurals>
+	<string-array name="ordenes_valores" translatable="false">
+		<item>RECIENTES</item>
+		<item>TITULO</item>
+		<item>AUTOR</item>
+		<item>ANADIDOS</item>
+		<item>PROGRESO</item>
+		<item>FORMATO</item>
+		<item>TAMANO</item>
+		<item>ARCHIVO</item>
+	</string-array>
+	<string-array name="vista_inicio_nombres">
+		<item>Lo último que elegiste en Mostrar</item>
+		<item>Por carpetas</item>
+		<item>Todo, sin carpetas</item>
+		<item>Favoritos</item>
+		<item>Leyendo</item>
+		<item>Autores</item>
+		<item>Series</item>
+		<item>Colecciones</item>
+	</string-array>
+	<string-array name="vista_inicio_valores" translatable="false">
+		<item>ultima</item>
+		<item>CARPETAS</item>
+		<item>TODOS</item>
+		<item>FAVORITOS</item>
+		<item>LEYENDO</item>
+		<item>AUTORES</item>
+		<item>SERIES</item>
+		<item>COLECCIONES</item>
+	</string-array>
+	<string-array name="seccion_inicio_nombres">
+		<item>La Portada</item>
+		<item>La última sección que usaste</item>
+		<item>Biblioteca</item>
+		<item>Compartidos</item>
+		<item>Podcasts</item>
+		<item>Noticias</item>
+		<item>Radio</item>
+	</string-array>
+	<string-array name="seccion_inicio_valores" translatable="false">
+		<item>portada</item>
+		<item>ultima</item>
+		<item>BIBLIOTECA</item>
+		<item>COMPARTIDOS</item>
+		<item>PODCASTS</item>
+		<item>NOTICIAS</item>
+		<item>RADIO</item>
+	</string-array>
+	<string-array name="atras_inicio_nombres">
+		<item>Salir de la app</item>
+		<item>Ir a la Portada</item>
+	</string-array>
+	<string-array name="atras_inicio_valores" translatable="false">
+		<item>salir</item>
+		<item>portada</item>
+	</string-array>
 </resources>

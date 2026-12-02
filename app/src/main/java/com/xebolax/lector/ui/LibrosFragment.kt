@@ -53,6 +53,9 @@ class LibrosFragment : Fragment() {
 		private const val MODO = "modo"
 		/** Pestaña de tipo elegida (se recuerda al volver a la app). */
 		private const val PREF_TIPO = "biblioteca_tipo"
+		/** Lo último elegido en «Mostrar» (por carpetas, autores, series…) y qué se muestra al abrir. */
+		private const val PREF_FILTRO = "biblioteca_filtro"
+		private const val PREF_VISTA_INICIO = "biblioteca_vista_inicio"
 		fun nuevo(modo: Modo) = LibrosFragment().apply { arguments = bundleOf(MODO to modo.name) }
 	}
 
@@ -140,7 +143,7 @@ class LibrosFragment : Fragment() {
 	override fun onViewCreated(vista: View, estado: Bundle?) {
 		modo = runCatching { Modo.valueOf(requireArguments().getString(MODO, Modo.RECIENTES.name)) }.getOrDefault(Modo.BIBLIOTECA)
 		carpetaActual = estado?.getLong("carpeta", -1)?.takeIf { it >= 0 }
-		filtro = estado?.getString("filtro")?.let { runCatching { Filtro.valueOf(it) }.getOrNull() } ?: Filtro.CARPETAS
+		filtro = estado?.getString("filtro")?.let { runCatching { Filtro.valueOf(it) }.getOrNull() } ?: filtroAlAbrir()
 		tipoActual = if (modo == Modo.BIBLIOTECA) Preferencias(requireContext()).p.getString(PREF_TIPO, null) ?: Tipos.TODO else Tipos.TODO
 		val actividad = requireActivity() as AppCompatActivity
 		adaptador = AdaptadorLibros(actividad, ::alAbrir, ::accionesDe)
@@ -279,10 +282,24 @@ class LibrosFragment : Fragment() {
 		}
 	}
 
+	/**
+	 * Lo que se muestra al abrir la Biblioteca (Ajustes, Biblioteca): lo último
+	 * que elegiste en «Mostrar» (por defecto) o siempre lo mismo.
+	 */
+	private fun filtroAlAbrir(): Filtro {
+		if (modo != Modo.BIBLIOTECA) return Filtro.CARPETAS
+		val p = Preferencias(requireContext()).p
+		val elegido = p.getString(PREF_VISTA_INICIO, "ultima")
+		val nombre = if (elegido == "ultima") p.getString(PREF_FILTRO, null) else elegido
+		return nombre?.let { n -> runCatching { Filtro.valueOf(n) }.getOrNull() } ?: Filtro.CARPETAS
+	}
+
 	private fun elegirFiltro() {
 		val nombres = resources.getStringArray(R.array.filtros_biblioteca).toList()
 		requireContext().elegirUno(getString(R.string.mostrar), nombres, filtro.ordinal) { i ->
 			filtro = Filtro.entries[i]
+			// Se recuerda para la próxima vez que se abra la app
+			Preferencias(requireContext()).p.edit().putString(PREF_FILTRO, filtro.name).apply()
 			grupo = null
 			recargar()
 		}
@@ -342,6 +359,7 @@ class LibrosFragment : Fragment() {
 		if (_b == null) return
 		val c = requireContext()
 		val orden = Preferencias(c).ordenBiblioteca
+		val inverso = Preferencias(c).ordenInverso
 		val pedida = carpetaActual
 		val vistaCarpetas = porCarpetas
 		val texto = busqueda.trim()
@@ -384,7 +402,7 @@ class LibrosFragment : Fragment() {
 					return@withContext Vista(filas, if (filas.isEmpty()) res.getString(R.string.vacio_recientes) else contar(res, filas.size, null))
 				}
 
-				val todos = db.todos(orden)
+				val todos = db.todos(orden).let { if (inverso) it.asReversed() else it }
 				val delTipo = if (tipo == null) todos else todos.filter { it.claveTipo == tipo }
 
 				// Cuántos hay de este tipo en cada carpeta, contando sus subcarpetas (y cuántos de cualquier tipo)
@@ -436,7 +454,7 @@ class LibrosFragment : Fragment() {
 						val lista = when (filtroActual) {
 							Filtro.AUTORES -> delTipo.filter { it.autor.trim().equals(grupoActual, ignoreCase = true) }
 							Filtro.SERIES -> delTipo.filter { it.serie.trim().equals(grupoActual, ignoreCase = true) }.sortedWith(compareBy({ it.numeroSerie }, { it.tituloVisible.lowercase() }))
-							else -> db.deColeccion(grupoActual!!.toLongOrNull() ?: -1, orden).filter { tipo == null || it.claveTipo == tipo }
+							else -> db.deColeccion(grupoActual!!.toLongOrNull() ?: -1, orden).let { if (inverso) it.asReversed() else it }.filter { tipo == null || it.claveTipo == tipo }
 						}
 						val nombre = res.getStringArray(R.array.filtros_biblioteca)[filtroActual.ordinal]
 						(listOf<Fila>(Fila.Subir(nombre)) + lista.map { deLibro(it) }) to (if (lista.isEmpty()) res.getString(R.string.sin_libros) else contar(res, lista.size, tipo))
@@ -506,6 +524,7 @@ class LibrosFragment : Fragment() {
 				val quitados = withContext(Dispatchers.IO) { antes.filter { it !in existen && db.libro(it)?.takeIf { l -> !l.compartido } == null } }
 				seleccionados.removeAll(quitados.toSet())
 			}
+			adaptador.nombreArchivo = Preferencias(requireContext()).nombreArchivo
 			adaptador.seleccionados = seleccionados.toSet()
 			// Tras abrir una carpeta o subir: dónde se está (se dice después de poner el foco)
 			val aviso = avisoAlCargar ?: if (anunciarAlCargar) getString(R.string.carpeta_x, vista.nombreCarpeta.ifBlank { nombreVista() }) else null

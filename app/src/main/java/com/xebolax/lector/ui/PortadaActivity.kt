@@ -106,15 +106,16 @@ class PortadaActivity : AppCompatActivity() {
 		b.recycler.adapter = Adaptador().also { it.setHasStableIds(true) }
 
 		if (savedInstanceState == null) {
-			actualizaciones.alIniciar()
-			TareasInicio.alAbrir(this)
-			// ¿Se cerró la app por un fallo la última vez? Ofrecer enviarlo (lo envías tú)
-			com.xebolax.lector.datos.RegistroFallos.ofrecerSiHay(this)
-			// Abrir el último libro al iniciar (Ajustes)
-			if (Preferencias(this).abrirUltimo && intent?.action == Intent.ACTION_MAIN) {
-				BaseDatos.obtener(this).ultimoAbierto()?.let { Abiertos.abrirPantalla(this, it) }
-			}
+			// ¿Se abre en una sección (Ajustes, Portada y secciones, o un acceso directo del icono)?
+			Arranque.destino(this, intent)?.let { s -> return Arranque.irA(this, s, desdeIcono = intent?.action == Intent.ACTION_MAIN) }
+			Arranque.tareas(this, actualizaciones, desdeIcono = intent?.action == Intent.ACTION_MAIN)
 		}
+	}
+
+	/** Un acceso directo del icono con la app ya abierta en la Portada: a su sección. */
+	override fun onNewIntent(intent: Intent) {
+		super.onNewIntent(intent)
+		intent.getStringExtra(Arranque.EXTRA_SECCION)?.let { n -> Seccion.entries.firstOrNull { it.name == n }?.let { irASeccion(it, desde = Seccion.PORTADA) } }
 	}
 
 	/** Cambió la biblioteca o Compartidos (borrar, marcar leído, pasar a la biblioteca...): se recarga una vez. */

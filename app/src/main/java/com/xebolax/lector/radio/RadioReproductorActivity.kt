@@ -1,7 +1,6 @@
 package com.xebolax.lector.radio
 
 import android.content.Intent
-import android.media.audiofx.AudioEffect
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -127,7 +126,6 @@ class RadioReproductorActivity : AppCompatActivity() {
 		}
 		b.botonCanciones.setOnClickListener { emisora?.let { RadioAcciones.canciones(this, it) } }
 		b.botonEcualizador.setOnClickListener { ecualizador() }
-		b.botonEcualizador.isVisible = intentEcualizador().resolveActivity(packageManager) != null
 		b.botonMas.setOnClickListener {
 			val e = emisora ?: return@setOnClickListener
 			// Lo que no tiene botón propio (sin repetir los de arriba)
@@ -165,13 +163,8 @@ class RadioReproductorActivity : AppCompatActivity() {
 		}
 	}
 
-	private fun intentEcualizador() = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
-		.putExtra(AudioEffect.EXTRA_AUDIO_SESSION, ControlAudio.jugador?.audioSessionId ?: 0)
-		.putExtra(AudioEffect.EXTRA_PACKAGE_NAME, packageName)
-		.putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
-
 	private fun ecualizador() {
-		runCatching { startActivity(intentEcualizador()) }.onFailure { mensaje(getString(R.string.radio_ecualizador), getString(R.string.radio_sin_ecualizador)) }
+		com.xebolax.lector.audio.EcualizadorActivity.abrir(this)
 	}
 
 	private var ultimoTitulo = ""

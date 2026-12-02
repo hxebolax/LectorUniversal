@@ -198,6 +198,7 @@
 		<item>Progreso</item>
 		<item>Formato</item>
 		<item>Tamaño</item>
+		<item>Nombre del archivo</item>
 	</string-array>
 	<string-array name="talkback_nombres">
 		<item>Bajar el volumen del libro mientras habla TalkBack</item>

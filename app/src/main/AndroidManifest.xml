@@ -295,6 +295,10 @@
 			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
 			android:exported="false" />
 		<activity
+			android:name=".audio.EcualizadorActivity"
+			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
+			android:exported="false" />
+		<activity
 			android:name=".ui.PestanasBibliotecaActivity"
 			android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
 			android:exported="false" />

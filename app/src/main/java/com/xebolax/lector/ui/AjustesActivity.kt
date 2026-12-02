@@ -235,6 +235,8 @@ class AjustesFragment : PreferenceFragmentCompat() {
 		// La voz de cada sección (la general está en General, Lectura en voz alta)
 		alPulsar("ir_voz_biblioteca") { com.xebolax.lector.voz.VozPerfilActivity.abrirSeccion(requireContext(), com.xebolax.lector.voz.PerfilesVoz.BIBLIOTECA) }
 		alPulsar("ir_voz_compartidos") { com.xebolax.lector.voz.VozPerfilActivity.abrirSeccion(requireContext(), com.xebolax.lector.voz.PerfilesVoz.COMPARTIDOS) }
+		// Ecualizador (está en Audiolibros, Podcasts y Radio: es el mismo para los tres)
+		alPulsar("ir_ecualizador") { com.xebolax.lector.audio.EcualizadorActivity.abrir(requireContext()) }
 		// Sonido en mono: al momento, también con algo sonando
 		findPreference<Preference>("audio_mono")?.setOnPreferenceChangeListener { _, nuevo ->
 			com.xebolax.lector.audio.MezclaMono.activo = nuevo as Boolean

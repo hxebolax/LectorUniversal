@@ -2,6 +2,10 @@
 <!-- Ajustes de la Radio -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
+	<Preference
+		android:key="ir_ecualizador"
+		android:title="@string/eq_titulo"
+		android:summary="@string/eq_ajustes_desc" />
 	<SwitchPreferenceCompat android:key="radio_abrir_reproductor" android:title="@string/aj_radio_abrir" android:summary="@string/aj_radio_abrir_desc" android:defaultValue="false" />
 	<SwitchPreferenceCompat android:key="radio_decir_cancion" android:title="@string/aj_radio_decir_cancion" android:summary="@string/aj_radio_decir_cancion_desc" android:defaultValue="true" />
 	<SwitchPreferenceCompat android:key="radio_guardar_canciones" android:title="@string/aj_radio_guardar_canciones" android:summary="@string/aj_radio_guardar_canciones_desc" android:defaultValue="true" />

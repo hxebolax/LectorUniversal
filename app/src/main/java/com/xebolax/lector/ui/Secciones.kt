@@ -133,6 +133,11 @@ fun AppCompatActivity.ponerMenuLateral(contenido: View, barra: MaterialToolbar, 
 		}
 	})
 	cajon.setDrawerTitle(GravityCompat.START, getString(R.string.menu_lateral))
+	// Dónde se abre la app: se apunta la última sección vista y, si esta arrancó la app, hace las tareas de inicio
+	Arranque.alMontar(this, seccion, actualizaciones)
+	lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+		override fun onResume(owner: androidx.lifecycle.LifecycleOwner) = Arranque.alVer(this@ponerMenuLateral, seccion)
+	})
 	alElegir = { id ->
 		cajon.closeDrawer(GravityCompat.START)
 		val destino = Seccion.entries.firstOrNull { it.menu == id }
@@ -267,9 +272,12 @@ fun AppCompatActivity.irASeccion(destino: Seccion, desde: Seccion) {
 /**
  * Atrás en la pantalla principal de una sección: a la Portada (la que hay
  * debajo o, si la sección se abrió desde fuera, una nueva). Desde la Portada,
- * Atrás ya sale de la app.
+ * Atrás ya sale de la app; también desde la sección en la que se abre la app,
+ * si así se eligió.
  */
 fun AppCompatActivity.volverAPortada() {
+	// La sección en la que se abre la app, sin nada debajo: Atrás sale (si así se eligió en Ajustes)
+	if (Arranque.saleAlVolver(this)) return finish()
 	val intent = Intent(this, PortadaActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 	if (isTaskRoot) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 	startActivity(intent)

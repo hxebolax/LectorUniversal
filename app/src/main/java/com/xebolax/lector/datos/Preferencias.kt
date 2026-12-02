@@ -167,6 +167,16 @@ class Preferencias(private val contexto: Context) {
 		get() = runCatching { Orden.valueOf(texto("orden_biblioteca", Orden.TITULO.name)) }.getOrDefault(Orden.TITULO)
 		set(valor) = p.edit().putString("orden_biblioteca", valor.name).apply()
 
+	/** El orden al revés (de la Z a la A, de los más antiguos a los más nuevos…). */
+	var ordenInverso: Boolean
+		get() = p.getBoolean("orden_inverso", false)
+		set(valor) = p.edit().putBoolean("orden_inverso", valor).apply()
+
+	/** En las listas, el nombre del archivo en lugar del título de los metadatos. */
+	var nombreArchivo: Boolean
+		get() = p.getBoolean("lista_nombre_archivo", false)
+		set(valor) = p.edit().putBoolean("lista_nombre_archivo", valor).apply()
+
 	/** Carpetas del dispositivo que se revisan para añadir libros nuevos (direcciones del selector). */
 	var carpetasVigiladas: List<String>
 		get() = runCatching { JSONArray(texto("carpetas_vigiladas", "[]")).let { a -> List(a.length()) { a.getString(it) } } }.getOrDefault(emptyList())

@@ -725,6 +725,8 @@ object ControlAudio {
 	}
 
 	fun aplicarRefuerzo() {
+		// El ecualizador que toca a lo que suena (audiolibro, podcast o radio)
+		if (::app.isInitialized) AjustesEcualizador.aplicar(app)
 		val j = jugador ?: return
 		// El del podcast si tiene uno propio; si no, el general
 		val ganancia = externo?.refuerzo ?: Preferencias(app).refuerzoVolumen

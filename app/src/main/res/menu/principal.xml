@@ -13,6 +13,14 @@
 		android:title="@string/ordenar"
 		app:showAsAction="ifRoom" />
 	<item
+		android:id="@+id/menu_orden_inverso"
+		android:checkable="true"
+		android:title="@string/orden_inverso" />
+	<item
+		android:id="@+id/menu_nombre_archivo"
+		android:checkable="true"
+		android:title="@string/ver_nombre_archivo" />
+	<item
 		android:id="@+id/menu_revisar"
 		android:title="@string/revisar_carpetas" />
 	<item

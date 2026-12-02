@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
+	<Preference
+		android:key="ir_ecualizador"
+		android:title="@string/eq_titulo"
+		android:summary="@string/eq_ajustes_desc" />
 	<ListPreference android:key="pod_nuevos" android:title="@string/aj_pod_nuevos" android:entries="@array/pod_nuevos_nombres" android:entryValues="@array/pod_nuevos_valores" android:defaultValue="1" app:useSimpleSummaryProvider="true" />
 	<SwitchPreferenceCompat android:key="pod_auto_descargar" android:title="@string/aj_pod_auto" android:summary="@string/aj_pod_auto_desc" android:defaultValue="false" />
 	<SwitchPreferenceCompat android:key="pod_solo_wifi" android:title="@string/aj_pod_wifi" android:defaultValue="true" />

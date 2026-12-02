@@ -116,6 +116,7 @@
 		<item>Progress</item>
 		<item>Format</item>
 		<item>Size</item>
+		<item>File name</item>
 	</string-array>
 	<string-array name="talkback_nombres">
 		<item>Lower the book volume while TalkBack speaks</item>

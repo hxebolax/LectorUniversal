@@ -6,6 +6,7 @@
 		android:checkable="true"
 		android:title="@string/saltar_silencios" />
 	<item android:id="@+id/menu_refuerzo" android:title="@string/refuerzo_volumen" />
+	<item android:id="@+id/menu_ecualizador" android:title="@string/eq_titulo" />
 	<item android:id="@+id/menu_informacion" android:title="@string/informacion" />
 	<item android:id="@+id/menu_detener" android:title="@string/detener_y_cerrar" />
 </menu>

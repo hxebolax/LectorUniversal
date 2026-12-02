@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
+	<Preference
+		android:key="ir_ecualizador"
+		android:title="@string/eq_titulo"
+		android:summary="@string/eq_ajustes_desc" />
 	<ListPreference
 		android:key="talkback_al_hablar"
 		android:title="@string/aj_talkback_al_hablar"

@@ -2,6 +2,30 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
 	<ListPreference
+		android:key="orden_biblioteca"
+		android:title="@string/ordenar"
+		android:entries="@array/ordenes"
+		android:entryValues="@array/ordenes_valores"
+		android:defaultValue="TITULO"
+		app:useSimpleSummaryProvider="true" />
+	<SwitchPreferenceCompat
+		android:key="orden_inverso"
+		android:title="@string/orden_inverso"
+		android:summary="@string/aj_orden_inverso_desc"
+		android:defaultValue="false" />
+	<SwitchPreferenceCompat
+		android:key="lista_nombre_archivo"
+		android:title="@string/ver_nombre_archivo"
+		android:summary="@string/aj_nombre_archivo_desc"
+		android:defaultValue="false" />
+	<ListPreference
+		android:key="biblioteca_vista_inicio"
+		android:title="@string/aj_vista_inicio"
+		android:entries="@array/vista_inicio_nombres"
+		android:entryValues="@array/vista_inicio_valores"
+		android:defaultValue="ultima"
+		app:useSimpleSummaryProvider="true" />
+	<ListPreference
 		android:key="tipo_ambiguos"
 		android:title="@string/aj_tipo_ambiguos"
 		android:entries="@array/tipo_ambiguos_nombres"
