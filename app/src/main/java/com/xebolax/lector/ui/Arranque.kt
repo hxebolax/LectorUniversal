@@ -103,8 +103,8 @@ object Arranque {
 
 	/** Las tareas de cada arranque, en la primera pantalla que se ve (la Portada o la sección de inicio). */
 	fun tareas(a: AppCompatActivity, actualizaciones: GestorActualizaciones, desdeIcono: Boolean) {
-		// Una vez por arranque: una Portada nueva (al volver a ella desde la sección de inicio) no las repite
-		if (hechas) return
+		// Cada vez que se abre desde el icono; una Portada nueva al volver a ella desde la sección de inicio no las repite
+		if (hechas && !desdeIcono) return
 		hechas = true
 		actualizaciones.alIniciar()
 		TareasInicio.alAbrir(a)

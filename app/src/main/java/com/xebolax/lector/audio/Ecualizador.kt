@@ -140,8 +140,9 @@ class Ecualizador : BaseAudioProcessor() {
 		val salida = replaceOutputBuffer(entrada.remaining())
 		val c = curva
 		if (c == null) {
-			// Apagado: pasa tal cual
+			// Apagado: pasa tal cual; al volver a encenderlo, los filtros empiezan de cero (memoria vieja = chasquido)
 			usada = null
+			memoria = Array(0) { DoubleArray(0) }
 			salida.put(entrada)
 			salida.flip()
 			return
