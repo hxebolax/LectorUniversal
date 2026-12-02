@@ -1882,7 +1882,7 @@
 	<string name="portada_ver_todo">Ver todo</string>
 	<string name="portada_ver_todo_en">ver todo en %1$s</string>
 	<string name="aj_portada">Portada y secciones</string>
-	<string name="aj_portada_desc">Orden de las secciones y qué sale en la Portada</string>
+	<string name="aj_portada_desc">Dónde se abre la app, orden de las secciones y qué sale en la Portada</string>
 	<string name="aj_orden_secciones">Orden de las secciones</string>
 	<string name="aj_orden_secciones_desc">El orden del menú lateral, de la Portada y de las estadísticas, y qué secciones salen en la Portada</string>
 	<string name="aj_portada_elementos">Elementos de cada sección en la Portada</string>

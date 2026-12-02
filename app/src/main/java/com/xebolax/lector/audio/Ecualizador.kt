@@ -47,6 +47,46 @@ class Ecualizador : BaseAudioProcessor() {
 			curva = nueva?.takeUnless { it.plana }
 		}
 
+		/**
+		 * Los coeficientes de una banda (b0, b1, b2, a1, a2 divididos por a0).
+		 * A 0 dB, o por encima de lo que cabe en el audio, el filtro neutro (no cambia nada).
+		 */
+		fun coeficientes(frecuencia: Int, db: Int, muestreo: Double): DoubleArray {
+			if (db == 0 || frecuencia >= muestreo * 0.45) return doubleArrayOf(1.0, 0.0, 0.0, 0.0, 0.0)
+			val a = 10.0.pow(db / 40.0)
+			val w0 = 2 * PI * frecuencia / muestreo
+			// Una octava de ancho (Q ≈ 1,41)
+			val alfa = sin(w0) / (2 * 1.41)
+			val a0 = 1 + alfa / a
+			return doubleArrayOf((1 + alfa * a) / a0, (-2 * cos(w0)) / a0, (1 - alfa * a) / a0, (-2 * cos(w0)) / a0, (1 - alfa / a) / a0)
+		}
+
+		/**
+		 * Cuánto sube de verdad la curva en su punto más alto, en decibelios: las
+		 * bandas vecinas se suman (con 6, 5 y 4 dB en los graves, el pico pasa de 6).
+		 * Se mira la respuesta de los 10 filtros juntos de 20 Hz a 20 kHz.
+		 */
+		fun picoDb(bandas: IntArray, muestreo: Double = 44100.0): Double {
+			val filtros = FRECUENCIAS.indices.map { coeficientes(FRECUENCIAS[it], bandas.getOrElse(it) { 0 }, muestreo) }
+			var maximo = 0.0
+			for (paso in 0..240) {
+				val f = 20.0 * 1000.0.pow(paso / 240.0)
+				if (f >= muestreo / 2) break
+				val w = 2 * PI * f / muestreo
+				var db = 0.0
+				for (q in filtros) {
+					val c1 = cos(w); val s1 = sin(w); val c2 = cos(2 * w); val s2 = sin(2 * w)
+					val nr = q[0] + q[1] * c1 + q[2] * c2
+					val ni = -(q[1] * s1 + q[2] * s2)
+					val dr = 1 + q[3] * c1 + q[4] * c2
+					val di = -(q[3] * s1 + q[4] * s2)
+					db += 10 * kotlin.math.log10((nr * nr + ni * ni) / (dr * dr + di * di))
+				}
+				if (db > maximo) maximo = db
+			}
+			return maximo
+		}
+
 		/** El texto de una banda: «31 hercios», «1 kilohercio»… (para leer y para ver). */
 		fun nombreBanda(c: Context, i: Int): String {
 			val f = FRECUENCIAS[i]
@@ -59,6 +99,7 @@ class Ecualizador : BaseAudioProcessor() {
 	private var usada: Curva? = null
 	private var coeficientes = Array(0) { DoubleArray(5) }
 	private var ganancia = 1.0
+	/** Por canal, 4 valores por cada una de las 10 bandas (x1, x2, y1, y2), siempre en su sitio. */
 	private var memoria = Array(0) { DoubleArray(0) }
 
 	override fun onConfigure(formato: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
@@ -79,32 +120,18 @@ class Ecualizador : BaseAudioProcessor() {
 		memoria = Array(0) { DoubleArray(0) }
 	}
 
-	/** Calcula los filtros de la curva para la frecuencia de muestreo del audio. */
+	/**
+	 * Calcula los filtros de la curva para la frecuencia de muestreo del audio.
+	 * Las 10 bandas pasan siempre (las de 0 dB con el filtro neutro): así, al
+	 * mover una banda con el audio sonando, la memoria de cada filtro sigue en
+	 * su sitio y no se oye un chasquido.
+	 */
 	private fun preparar(c: Curva) {
 		val muestreo = inputAudioFormat.sampleRate.toDouble()
-		val canales = inputAudioFormat.channelCount
-		val lista = ArrayList<DoubleArray>()
-		for (i in FRECUENCIAS.indices) {
-			val db = c.bandas.getOrElse(i) { 0 }
-			// Sin cambio, o por encima de lo que cabe en este audio (16 kHz en una radio a 22 kHz): esa banda no se toca
-			if (db == 0 || FRECUENCIAS[i] >= muestreo * 0.45) continue
-			val a = 10.0.pow(db / 40.0)
-			val w0 = 2 * PI * FRECUENCIAS[i] / muestreo
-			// Una octava de ancho: Q = 1/(2·sinh(ln2/2 · 1 · w0/sin w0)), que para una octava es ≈ 1,41
-			val alfa = sin(w0) / (2 * 1.41)
-			val a0 = 1 + alfa / a
-			lista += doubleArrayOf(
-				(1 + alfa * a) / a0,
-				(-2 * cos(w0)) / a0,
-				(1 - alfa * a) / a0,
-				(-2 * cos(w0)) / a0,
-				(1 - alfa / a) / a0,
-			)
-		}
-		coeficientes = lista.toTypedArray()
+		val canales = inputAudioFormat.channelCount.coerceAtLeast(1)
+		coeficientes = Array(FRECUENCIAS.size) { coeficientes(FRECUENCIAS[it], c.bandas.getOrElse(it) { 0 }, muestreo) }
 		ganancia = 10.0.pow(c.previo / 20.0)
-		// Por canal y banda: x1, x2, y1, y2
-		memoria = Array(canales) { DoubleArray(coeficientes.size * 4) }
+		if (memoria.size != canales) memoria = Array(canales) { DoubleArray(FRECUENCIAS.size * 4) }
 		usada = c
 	}
 
@@ -119,12 +146,8 @@ class Ecualizador : BaseAudioProcessor() {
 			salida.flip()
 			return
 		}
-		if (c !== usada) {
-			// Curva nueva (se ha cambiado un control): se conserva la memoria si tiene las mismas bandas, para que no chasque
-			val antes = memoria
-			preparar(c)
-			if (antes.size == memoria.size && antes.firstOrNull()?.size == memoria.firstOrNull()?.size) memoria = antes
-		}
+		// Curva nueva (se ha cambiado un control): la memoria de los filtros se conserva
+		if (c !== usada) preparar(c)
 		val canales = inputAudioFormat.channelCount.coerceAtLeast(1)
 		val bandas = coeficientes.size
 		var canal = 0
@@ -226,11 +249,15 @@ object AjustesEcualizador {
 		}
 	}
 
+	/** El ajuste que suena ahora mismo (algo cargado en el reproductor y el ecualizador encendido), o null. */
+	fun ajusteSonando(c: Context): Int? = if (ControlAudio.idLibro != -1L) ajusteActual(c) else null
+
 	/** Pone en el reproductor la curva que toca ahora (al cambiar lo que suena o un ajuste). */
 	fun aplicar(c: Context) {
 		val n = ajusteActual(c) ?: return Ecualizador.poner(null)
 		val bandas = bandas(c, n)
-		val subida = if (compensar(c)) max(0, bandas.max()) else 0
+		// Lo que sube de verdad la curva en su punto más alto (las bandas vecinas se suman), redondeado hacia arriba
+		val subida = if (compensar(c)) kotlin.math.ceil(Ecualizador.picoDb(bandas) - 0.05).toInt().coerceAtLeast(0) else 0
 		Ecualizador.poner(Ecualizador.Curva(bandas, previo(c, n) - subida))
 	}
 }

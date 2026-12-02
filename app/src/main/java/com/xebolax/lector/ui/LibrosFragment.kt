@@ -435,9 +435,11 @@ class LibrosFragment : Fragment() {
 					grupos && grupoActual == null -> {
 						val filas = when (filtroActual) {
 							Filtro.AUTORES -> delTipo.filter { it.autor.isNotBlank() }.groupBy { it.autor.trim().lowercase() }.values
-								.map { l -> Fila.Grupo(l.first().autor.trim(), l.first().autor.trim(), l.size) }.sortedBy { it.nombre.lowercase() }
+								.map { l -> Fila.Grupo(l.first().autor.trim(), l.first().autor.trim(), l.size) }.sortedBy { com.xebolax.lector.datos.ClaveNatural(it.nombre) }
+								.let { if (inverso) it.asReversed() else it }
 							Filtro.SERIES -> delTipo.filter { it.serie.isNotBlank() }.groupBy { it.serie.trim().lowercase() }.values
-								.map { l -> Fila.Grupo(l.first().serie.trim(), l.first().serie.trim(), l.size) }.sortedBy { it.nombre.lowercase() }
+								.map { l -> Fila.Grupo(l.first().serie.trim(), l.first().serie.trim(), l.size) }.sortedBy { com.xebolax.lector.datos.ClaveNatural(it.nombre) }
+								.let { if (inverso) it.asReversed() else it }
 							else -> db.colecciones().map { col ->
 								val n = if (tipo == null) col.libros else db.deColeccion(col.id, orden).count { it.claveTipo == tipo }
 								Fila.Grupo(col.id.toString(), col.nombre, n)
@@ -454,6 +456,7 @@ class LibrosFragment : Fragment() {
 						val lista = when (filtroActual) {
 							Filtro.AUTORES -> delTipo.filter { it.autor.trim().equals(grupoActual, ignoreCase = true) }
 							Filtro.SERIES -> delTipo.filter { it.serie.trim().equals(grupoActual, ignoreCase = true) }.sortedWith(compareBy({ it.numeroSerie }, { it.tituloVisible.lowercase() }))
+								.let { if (inverso) it.asReversed() else it }
 							else -> db.deColeccion(grupoActual!!.toLongOrNull() ?: -1, orden).let { if (inverso) it.asReversed() else it }.filter { tipo == null || it.claveTipo == tipo }
 						}
 						val nombre = res.getStringArray(R.array.filtros_biblioteca)[filtroActual.ordinal]

@@ -259,7 +259,7 @@ fun android.content.Context.abrirSeccion(destino: Seccion) {
  * con Atrás se vuelve a ella, y no se van apilando secciones.
  */
 fun AppCompatActivity.irASeccion(destino: Seccion, desde: Seccion) {
-	if (destino == Seccion.PORTADA) return volverAPortada()
+	if (destino == Seccion.PORTADA) return volverAPortada(porAtras = false)
 	abrirSeccion(destino)
 	if (desde != Seccion.PORTADA) {
 		finish()
@@ -275,9 +275,10 @@ fun AppCompatActivity.irASeccion(destino: Seccion, desde: Seccion) {
  * Atrás ya sale de la app; también desde la sección en la que se abre la app,
  * si así se eligió.
  */
-fun AppCompatActivity.volverAPortada() {
-	// La sección en la que se abre la app, sin nada debajo: Atrás sale (si así se eligió en Ajustes)
-	if (Arranque.saleAlVolver(this)) return finish()
+fun AppCompatActivity.volverAPortada(porAtras: Boolean = true) {
+	// La sección en la que se abre la app, sin nada debajo: Atrás sale (si así se eligió en Ajustes).
+	// Elegir la Portada en el menú lateral lleva siempre a ella.
+	if (porAtras && Arranque.saleAlVolver(this)) return finish()
 	val intent = Intent(this, PortadaActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 	if (isTaskRoot) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 	startActivity(intent)

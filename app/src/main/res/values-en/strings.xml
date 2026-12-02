@@ -1869,7 +1869,7 @@
 	<string name="portada_ver_todo">See all</string>
 	<string name="portada_ver_todo_en">see all in %1$s</string>
 	<string name="aj_portada">Home and sections</string>
-	<string name="aj_portada_desc">Section order and what the Home screen shows</string>
+	<string name="aj_portada_desc">Where the app opens, section order and what the Home screen shows</string>
 	<string name="aj_orden_secciones">Section order</string>
 	<string name="aj_orden_secciones_desc">The order of the side menu, the Home screen and the statistics, and which sections the Home screen shows</string>
 	<string name="aj_portada_elementos">Items per section on the Home screen</string>

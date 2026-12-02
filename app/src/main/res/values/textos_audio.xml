@@ -72,7 +72,7 @@
 	<string name="ver_nombre_archivo">Ver el nombre del archivo en lugar del título</string>
 	<string name="nombre_archivo_si">Se ve el nombre del archivo</string>
 	<string name="nombre_archivo_no">Se ve el título del libro</string>
-	<string name="aj_orden_inverso_desc">De la Z a la A, de los más antiguos a los más nuevos…</string>
+	<string name="aj_orden_inverso_desc">De la Z a la A, de los más antiguos a los más nuevos… También los autores, las series y los libros de una serie; las carpetas siguen en su orden</string>
 	<string name="aj_nombre_archivo_desc">En las listas de la Biblioteca sale el nombre del archivo y, detrás, el título que trae dentro si es distinto</string>
 	<string name="aj_vista_inicio">Al abrir la Biblioteca, mostrar</string>
 	<string name="aj_seccion_inicio">Abrir la app en</string>
@@ -150,4 +150,7 @@
 		<item>salir</item>
 		<item>portada</item>
 	</string-array>
+	<string name="eq_bandas_de_sonando">Bandas de %1$s, el que suena ahora</string>
+	<string name="eq_cambiar_otro">Ajuste que estás cambiando: %1$s</string>
+	<string name="eq_elegir_editado">Qué ajuste cambiar</string>
 </resources>

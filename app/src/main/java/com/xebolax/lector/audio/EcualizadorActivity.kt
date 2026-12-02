@@ -51,14 +51,20 @@ class EcualizadorActivity : AppCompatActivity() {
 	private val botonesAmbito = LinkedHashMap<Ambito, MaterialButton>()
 	private lateinit var detalles: LinearLayout
 
-	/** El ajuste que se ve y se cambia (el que está en uso). */
-	private val editado get() = AjustesEcualizador.enUso(this)
+	/**
+	 * El ajuste que se ve y se cambia: al abrir, el que suena ahora (puede ser
+	 * el fijo de la radio o de los podcasts) o, si no suena ninguno, el que está en uso.
+	 */
+	private var editado = 1
+	private lateinit var botonEditado: MaterialButton
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		b = ActivitySimpleBinding.inflate(layoutInflater)
 		setContentView(b.root)
 		configurarBarra(b.barra, getString(R.string.eq_titulo))
+		editado = savedInstanceState?.getInt("editado", 0)?.takeIf { it in 1..AjustesEcualizador.AJUSTES }
+			?: AjustesEcualizador.ajusteSonando(this) ?: AjustesEcualizador.enUso(this)
 		val c = b.contenido
 
 		c.addView(texto(getString(R.string.eq_explicacion)))
@@ -83,6 +89,8 @@ class EcualizadorActivity : AppCompatActivity() {
 
 		tituloBandas = encabezadoDe("")
 		d.addView(tituloBandas, ancho())
+		botonEditado = boton { elegirEditado() }
+		d.addView(botonEditado, ancho())
 		for (i in Ecualizador.FRECUENCIAS.indices) {
 			val (fila, barra) = deslizador(Ecualizador.nombreBanda(this, i)) { v ->
 				val bandas = AjustesEcualizador.bandas(this, editado)
@@ -129,6 +137,11 @@ class EcualizadorActivity : AppCompatActivity() {
 			d.addView(boton, ancho())
 		}
 		mostrar()
+	}
+
+	override fun onSaveInstanceState(estado: Bundle) {
+		super.onSaveInstanceState(estado)
+		estado.putInt("editado", editado)
 	}
 
 	private fun ancho() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = 4.dp }
@@ -208,7 +221,8 @@ class EcualizadorActivity : AppCompatActivity() {
 			}
 		})
 		fila.addView(etiqueta)
-		fila.addView(barra, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+		// 48 dp de alto para tocarla bien (la barra sola mide menos)
+		fila.addView(barra, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 48.dp))
 		pintar(0)
 		return fila to barra
 	}
@@ -217,8 +231,14 @@ class EcualizadorActivity : AppCompatActivity() {
 	private fun mostrar() {
 		val n = editado
 		val nombre = AjustesEcualizador.nombre(this, n)
-		botonEnUso.text = getString(R.string.eq_en_uso, nombre)
-		tituloBandas.text = getString(R.string.eq_bandas_de, nombre)
+		botonEnUso.text = getString(R.string.eq_en_uso, AjustesEcualizador.nombre(this, AjustesEcualizador.enUso(this)))
+		// Si lo que suena usa este ajuste, se dice (los cambios se oyen); si no, también, para no cambiar uno sin oírlo
+		val sonando = AjustesEcualizador.ajusteSonando(this)
+		tituloBandas.text = when {
+			sonando == n -> getString(R.string.eq_bandas_de_sonando, nombre)
+			else -> getString(R.string.eq_bandas_de, nombre)
+		}
+		botonEditado.text = getString(R.string.eq_cambiar_otro, nombre)
 		val bandas = AjustesEcualizador.bandas(this, n)
 		barras.forEachIndexed { i, s -> s.progress = bandas[i] + Ecualizador.MAX_DB }
 		barraPrevio.progress = AjustesEcualizador.previo(this, n) + Ecualizador.MAX_DB
@@ -236,11 +256,22 @@ class EcualizadorActivity : AppCompatActivity() {
 	private fun nombres() = (1..AjustesEcualizador.AJUSTES).map { AjustesEcualizador.nombre(this, it) }
 
 	private fun elegirEnUso() {
-		elegirUno(getString(R.string.eq_elegir_en_uso), nombres(), editado - 1) { i ->
+		elegirUno(getString(R.string.eq_elegir_en_uso), nombres(), AjustesEcualizador.enUso(this) - 1) { i ->
 			AjustesEcualizador.ponerEnUso(this, i + 1)
+			// El que pasa a estar en uso es el que se ve y se cambia
+			editado = i + 1
 			aplicar()
 			mostrar()
 			avisar(getString(R.string.eq_en_uso, AjustesEcualizador.nombre(this, i + 1)), mostrar = false)
+		}
+	}
+
+	/** Ver y cambiar las bandas de otro ajuste, sin cambiar cuál está en uso. */
+	private fun elegirEditado() {
+		elegirUno(getString(R.string.eq_elegir_editado), nombres(), editado - 1) { i ->
+			editado = i + 1
+			mostrar()
+			tituloBandas.post { tituloBandas.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null) }
 		}
 	}
 

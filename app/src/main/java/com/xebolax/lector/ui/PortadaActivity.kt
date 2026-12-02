@@ -112,7 +112,11 @@ class PortadaActivity : AppCompatActivity() {
 		}
 	}
 
-	/** Un acceso directo del icono con la app ya abierta en la Portada: a su sección. */
+	/**
+	 * Un acceso directo del icono con la Portada ya arriba: a su sección. (El
+	 * lanzador suele abrirlos en una tarea nueva y entonces pasa por onCreate;
+	 * esto es para los que no.)
+	 */
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)
 		intent.getStringExtra(Arranque.EXTRA_SECCION)?.let { n -> Seccion.entries.firstOrNull { it.name == n }?.let { irASeccion(it, desde = Seccion.PORTADA) } }

@@ -137,22 +137,42 @@ enum class Orden(val sql: String) {
  * separar mayúsculas, minúsculas ni letras con tilde («Álvaro» junto a «Alba»).
  */
 object OrdenNaturalTexto : Comparator<String> {
-	private val TROZOS = Regex("\\d+|\\D+")
-	private val cotejo = java.text.Collator.getInstance().apply { strength = java.text.Collator.SECONDARY }
+	override fun compare(a: String, b: String): Int = ClaveNatural(a).compareTo(ClaveNatural(b))
+}
 
-	override fun compare(a: String, b: String): Int {
-		val x = TROZOS.findAll(a).map { it.value }.toList()
-		val y = TROZOS.findAll(b).map { it.value }.toList()
+/**
+ * La clave de orden natural de un texto, calculada una sola vez (con miles de
+ * libros, trocear y cotejar en cada comparación era lento): trozos de cifras
+ * (por su valor) y de letras (con la clave del cotejo, sin mirar mayúsculas ni tildes).
+ */
+class ClaveNatural(private val original: String) : Comparable<ClaveNatural> {
+	private companion object {
+		val TROZOS = Regex("\\d+|\\D+")
+		val cotejo: java.text.Collator = java.text.Collator.getInstance().apply { strength = java.text.Collator.SECONDARY }
+	}
+
+	/** Cada trozo: un String de cifras sin ceros delante, o la CollationKey de las letras. */
+	private val trozos: List<Any> = TROZOS.findAll(original).map { m ->
+		val t = m.value
+		if (t[0].isDigit()) t.trimStart('0') else synchronized(cotejo) { cotejo.getCollationKey(t) }
+	}.toList()
+
+	override fun compareTo(other: ClaveNatural): Int {
+		val x = trozos
+		val y = other.trozos
 		for (i in 0 until minOf(x.size, y.size)) {
 			val p = x[i]
 			val q = y[i]
-			val r = if (p[0].isDigit() && q[0].isDigit()) {
-				val n = p.trimStart('0').length.compareTo(q.trimStart('0').length)
-				if (n != 0) n else p.trimStart('0').compareTo(q.trimStart('0'))
-			} else synchronized(cotejo) { cotejo.compare(p, q) }
+			val r = when {
+				p is String && q is String -> p.length.compareTo(q.length).takeIf { it != 0 } ?: p.compareTo(q)
+				p is java.text.CollationKey && q is java.text.CollationKey -> p.compareTo(q)
+				// Cifras antes que letras
+				p is String -> -1
+				else -> 1
+			}
 			if (r != 0) return r
 		}
-		return x.size.compareTo(y.size).takeIf { it != 0 } ?: a.compareTo(b)
+		return x.size.compareTo(y.size).takeIf { it != 0 } ?: original.compareTo(other.original)
 	}
 }
 
@@ -381,11 +401,10 @@ class BaseDatos private constructor(contexto: Context) : SQLiteOpenHelper(contex
 		}
 		// Por título o por archivo, en orden natural (SQLite pondría «10» antes de «2» y «Á» detrás de «Z»)
 		return when (orden) {
-			Orden.TITULO.sql -> lista.sortedWith { a, b -> OrdenNaturalTexto.compare(a.tituloVisible, b.tituloVisible) }
-			Orden.ARCHIVO.sql -> lista.sortedWith { a, b -> OrdenNaturalTexto.compare(a.nombre, b.nombre) }
-			Orden.AUTOR.sql -> lista.sortedWith { a, b ->
-				OrdenNaturalTexto.compare(a.autor, b.autor).takeIf { it != 0 } ?: OrdenNaturalTexto.compare(a.tituloVisible, b.tituloVisible)
-			}
+			Orden.TITULO.sql -> lista.map { it to ClaveNatural(it.tituloVisible) }.sortedBy { it.second }.map { it.first }
+			Orden.ARCHIVO.sql -> lista.map { it to ClaveNatural(it.nombre) }.sortedBy { it.second }.map { it.first }
+			Orden.AUTOR.sql -> lista.map { Triple(it, ClaveNatural(it.autor), ClaveNatural(it.tituloVisible)) }
+				.sortedWith(compareBy({ it.second }, { it.third })).map { it.first }
 			else -> lista
 		}
 	}

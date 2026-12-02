@@ -71,7 +71,7 @@
 	<string name="ver_nombre_archivo">Show the file name instead of the title</string>
 	<string name="nombre_archivo_si">Showing the file name</string>
 	<string name="nombre_archivo_no">Showing the book title</string>
-	<string name="aj_orden_inverso_desc">From Z to A, from oldest to newest…</string>
+	<string name="aj_orden_inverso_desc">From Z to A, from oldest to newest… Also authors, series and the books in a series; folders keep their order</string>
 	<string name="aj_nombre_archivo_desc">Library lists show the file name and, after it, the title inside the file if it is different</string>
 	<string name="aj_vista_inicio">When opening the Library, show</string>
 	<string name="aj_seccion_inicio">Open the app in</string>
@@ -116,4 +116,7 @@
 		<item>Exit the app</item>
 		<item>Go to Home</item>
 	</string-array>
+	<string name="eq_bandas_de_sonando">Bands of %1$s, the one playing now</string>
+	<string name="eq_cambiar_otro">Preset you are changing: %1$s</string>
+	<string name="eq_elegir_editado">Which preset to change</string>
 </resources>

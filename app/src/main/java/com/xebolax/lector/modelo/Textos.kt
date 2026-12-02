@@ -104,11 +104,28 @@ object Textos {
 			val muestra = bytes.copyOf(minOf(bytes.size, 64 * 1024))
 			// Con líneas de recuadros (╔════╗) es de MS-DOS seguro: leídas como Windows parecen «ÉÍÍÍ» y sumarían como tildes
 			val dos = lineasDeCajas(muestra)
-			val candidatas = (if (dos) listOf("IBM850", "IBM437") else listOf(alternativa, "IBM850", "IBM437"))
+			// Con recuadros, se juzga el texto sin ellos y, si empatan, gana MS-DOS (va primera)
+			val juzgada = if (dos) sinCajas(muestra) else muestra
+			val candidatas = (if (dos) listOf("IBM850", "IBM437", alternativa) else listOf(alternativa, "IBM850", "IBM437"))
 				.mapNotNull { runCatching { Charset.forName(it) }.getOrNull() }.distinct()
-			val mejor = candidatas.maxByOrNull { puntuacion(String(muestra, it)) } ?: Charsets.ISO_8859_1
+			val mejor = candidatas.maxByOrNull { puntuacion(String(juzgada, it)) } ?: Charsets.ISO_8859_1
 			String(bytes, mejor)
 		}
+	}
+
+	/** Bytes de dibujo de cajas de MS-DOS, sin el 0xB7 (en Windows, el «·» de los puntos de guía del índice). */
+	private fun esCaja(v: Int) = (v in 0xB0..0xDF && v != 0xB7) || v == 0xF9 || v == 0xFA || v == 0xFE
+
+	/**
+	 * El texto sin ningún byte de cajas, para juzgar solo por lo demás: las
+	 * esquinas (╔ ╗) leídas como Windows serían «É» y «»» y contarían como
+	 * tildes. Las tildes de las minúsculas no están en ese rango ni en Windows
+	 * ni en MS-DOS, así que siguen decidiendo.
+	 */
+	private fun sinCajas(b: ByteArray): ByteArray {
+		val salida = java.io.ByteArrayOutputStream(b.size)
+		for (x in b) if (!esCaja(x.toInt() and 0xFF)) salida.write(x.toInt())
+		return salida.toByteArray()
 	}
 
 	/**
@@ -124,7 +141,7 @@ object Textos {
 		var anterior = -1
 		for (x in b) {
 			val v = x.toInt() and 0xFF
-			val caja = v in 0xB0..0xDF || v == 0xF9 || v == 0xFA || v == 0xFE
+			val caja = esCaja(v)
 			racha = when {
 				caja && v == anterior -> racha + 1
 				caja -> 1

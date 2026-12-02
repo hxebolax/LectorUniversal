@@ -77,6 +77,16 @@ class EcualizadorTest {
 	}
 
 	@Test
+	fun picoRealConBandasVecinas() {
+		// 6, 5 y 4 dB seguidos en los graves suman más de 6 dB: la compensación debe ser mayor que la banda más alta
+		val p = Ecualizador.picoDb(intArrayOf(6, 5, 4, 2, 0, 0, 0, 0, 0, 0))
+		assertTrue("pico $p", p > 6.5)
+		assertEquals(0.0, Ecualizador.picoDb(IntArray(10)), 0.01)
+		// Una sola banda: su pico es su ganancia
+		assertEquals(6.0, Ecualizador.picoDb(intArrayOf(0, 0, 0, 0, 0, 6, 0, 0, 0, 0)), 0.3)
+	}
+
+	@Test
 	fun ordenNatural() {
 		val lista = listOf("Capítulo 10", "capítulo 2", "Zeta", "Álvaro", "alba", "Capítulo 1")
 		assertEquals(listOf("alba", "Álvaro", "Capítulo 1", "capítulo 2", "Capítulo 10", "Zeta"), lista.sortedWith(OrdenNaturalTexto))

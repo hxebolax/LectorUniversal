@@ -35,6 +35,10 @@ object Arranque {
 	@Volatile
 	private var desdeIconoPendiente = false
 
+	/** Las tareas de inicio ya se hicieron en este proceso. */
+	@Volatile
+	private var hechas = false
+
 	/** La sección de cada pantalla abierta (para saber en cuál se pulsa Atrás). */
 	private val secciones = WeakHashMap<Activity, Seccion>()
 
@@ -99,6 +103,9 @@ object Arranque {
 
 	/** Las tareas de cada arranque, en la primera pantalla que se ve (la Portada o la sección de inicio). */
 	fun tareas(a: AppCompatActivity, actualizaciones: GestorActualizaciones, desdeIcono: Boolean) {
+		// Una vez por arranque: una Portada nueva (al volver a ella desde la sección de inicio) no las repite
+		if (hechas) return
+		hechas = true
 		actualizaciones.alIniciar()
 		TareasInicio.alAbrir(a)
 		// ¿Se cerró la app por un fallo la última vez? Ofrecer enviarlo (lo envías tú)
@@ -113,7 +120,7 @@ object Arranque {
 	/** Accesos directos del icono (mantenerlo pulsado): las secciones, en el orden elegido. */
 	private fun ponerAccesos(c: Context) {
 		runCatching {
-			val max = ShortcutManagerCompat.getMaxShortcutCountPerActivity(c).coerceIn(1, 4)
+			val max = ShortcutManagerCompat.getMaxShortcutCountPerActivity(c).coerceIn(1, OrdenSecciones.ORDENABLES.size)
 			val accesos = OrdenSecciones.orden(c).take(max).mapIndexed { i, s ->
 				ShortcutInfoCompat.Builder(c, "seccion_" + s.name.lowercase())
 					.setShortLabel(c.getString(s.nombre))

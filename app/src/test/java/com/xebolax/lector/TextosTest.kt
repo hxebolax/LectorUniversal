@@ -28,5 +28,9 @@ class TextosTest {
 		// Un texto de Windows con tildes sigue siendo de Windows
 		val win = "El café está listo. ¿Quién viene?".toByteArray(charset("windows-1252"))
 		org.junit.Assert.assertEquals("El café está listo. ¿Quién viene?", com.xebolax.lector.modelo.Textos.decodificar(win))
+		// Un índice de Windows con puntos de guía (·····) no es de MS-DOS
+		val texto = "Capítulo 1 ······ 5\nCapítulo 2 ······ 9\n"
+		val indice = texto.toByteArray(charset("windows-1252"))
+		org.junit.Assert.assertEquals(texto, com.xebolax.lector.modelo.Textos.decodificar(indice))
 	}
 }
